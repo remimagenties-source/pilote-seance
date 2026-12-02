@@ -1,0 +1,433 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Pilote Séance</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Barlow:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE: clinique, simple, une seule décision par écran
+   IDEA: la fiche de test d'un labo d'effort que l'on remplit ligne par ligne, puis la console de l'ergomètre
+   PICTURE: pendant le test, trois courbes empilées (paliers/puissance, FC, ventilation) sous de grands chiffres
+   COLOUR and TYPE: fond blanc, texte vert sapin, marron en second, orange puissance, rouge FC ; Barlow Condensed pour les chiffres
+   LAYOUT: bandeau logo + étapes numérotées, un écran par étape, boutons Retour/Continuer en bas */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0e1a15);--soft:light-dark(#f4f1ea,#17271f);--ink:light-dark(#1f4d3a,#e6efe9);--br:light-dark(#7a4a2a,#d2a47f);--mut:light-dark(#6c7d74,#93a89c);--line:light-dark(#e3ddd0,#2a3d33);--ok:#2f8a57;--ko:#b8452f;--pw:#e06a2a;--hr:#c23b4a;--ve:#2f7fa8;--co:#7a4a2a;--tgt:light-dark(#dcebe1,#22432f)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Barlow,system-ui,sans-serif;overflow-x:clip}
+button,select,input{font:inherit;color:inherit}
+header{border-bottom:1px solid var(--line);padding:12px max(4vw,14px);display:flex;flex-wrap:wrap;gap:12px 24px;align-items:center}
+.logo{display:flex;align-items:center;gap:10px;font:700 22px/1 'Barlow Condensed'}
+.logo b{display:grid;place-items:center;width:40px;height:40px;border-radius:50%;background:var(--ink);color:var(--bg);font-size:17px}
+.steps{display:flex;flex-wrap:wrap;gap:4px;margin-left:auto}
+.steps button{border:0;background:none;min-height:36px;padding:0 10px;border-radius:18px;color:var(--mut);cursor:pointer;font-size:14px}
+.steps button.on{background:var(--ink);color:var(--bg)}.steps button.done{color:var(--ink)}
+main{max-width:1100px;margin:0 auto;padding:clamp(16px,3vw,32px) max(4vw,14px) 40px}
+h1{font:700 clamp(30px,4vw,42px)/1.05 'Barlow Condensed';margin:0 0 6px;text-wrap:balance}
+.lead{color:var(--mut);margin:0 0 22px;max-width:62ch}
+.hide{display:none!important}
+.cards{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
+.card{border:2px solid var(--line);border-radius:16px;padding:22px;background:var(--bg);text-align:left;cursor:pointer;display:flex;gap:16px;align-items:center}
+.card.on{border-color:var(--ink);background:var(--soft)}
+.card svg{flex:none;width:86px;height:64px}
+.card strong{font:700 24px/1.1 'Barlow Condensed';display:block}.card span{color:var(--mut);font-size:15px}
+.chk{border:1px solid var(--line);border-radius:14px;overflow:hidden}
+.ci{display:grid;grid-template-columns:20px minmax(0,1fr) auto auto;gap:14px;align-items:center;padding:14px 16px;border-bottom:1px solid var(--line)}
+.ci:last-child{border:0}
+.dot{width:14px;height:14px;border-radius:50%;background:var(--line)}.dot.ok{background:var(--ok)}.dot.wait{background:#e0a72a}
+.ci small{display:block;color:var(--mut);font-size:14px}
+.val{font:700 22px 'Barlow Condensed';color:var(--br);white-space:nowrap}
+.b{min-height:46px;padding:0 18px;border-radius:12px;border:1.5px solid var(--line);background:var(--bg);cursor:pointer;font-weight:600;color:var(--ink)}
+.b.p{background:var(--ink);border-color:var(--ink);color:var(--bg)}.b.d{color:var(--ko)}.b.s{min-height:40px;padding:0 12px;font-size:15px}
+.b:disabled{opacity:.35;cursor:default}
+:focus-visible{outline:3px solid var(--pw);outline-offset:2px}
+.row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+.nav{display:flex;justify-content:space-between;gap:10px;margin-top:26px;padding-top:18px;border-top:1px solid var(--line)}
+select,input{min-height:46px;border:1px solid var(--line);border-radius:10px;background:var(--bg);padding:0 10px;font-size:16px}
+label.f{display:flex;flex-direction:column;gap:4px;font-size:14px;color:var(--mut)}
+label.f input,label.f select{color:var(--ink);width:150px}
+.seg{display:inline-flex;border:1.5px solid var(--ink);border-radius:12px;overflow:hidden}
+.seg button{border:0;background:none;min-height:44px;padding:0 16px;cursor:pointer;font-weight:600;color:var(--ink)}
+.seg button.on{background:var(--ink);color:var(--bg)}
+.box{background:var(--soft);border-radius:14px;padding:16px 18px;margin-top:16px}
+.start{font:700 28px 'Barlow Condensed';color:var(--br)}
+.note{font-size:14px;color:var(--mut)}
+.warn{border-left:4px solid var(--br);background:var(--soft);padding:10px 14px;border-radius:0 10px 10px 0;margin-bottom:16px;font-size:15px}
+.tl{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:12px}
+.tl button{text-align:left;border:2px solid var(--line);border-radius:14px;background:var(--bg);padding:14px;cursor:pointer;color:var(--ink)}
+.tl button.on{border-color:var(--ink);background:var(--soft)}.tl small{color:var(--mut);display:block}
+.prev{position:relative;height:130px;margin:14px 0}.prev canvas{position:absolute;inset:0;width:100%;height:100%}
+table{width:100%;border-collapse:collapse;font-size:15px}th{font-size:13px;color:var(--mut);text-align:left;font-weight:500;padding:4px}td{padding:3px}
+td input,td select{width:100%;min-height:40px}
+.opt{display:grid;gap:10px}.opt label{display:flex;gap:12px;align-items:flex-start;border:2px solid var(--line);border-radius:14px;padding:14px;cursor:pointer}
+.opt label:has(input:checked){border-color:var(--ink);background:var(--soft)}.opt input{width:20px;min-height:20px;margin-top:3px}
+/* séance */
+.tiles{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+.t{background:var(--soft);border-radius:12px;padding:8px 12px}
+.t span{font-size:13px;color:var(--mut);display:block}
+.t b{font:700 clamp(30px,4.6vw,52px)/1.05 'Barlow Condensed';font-variant-numeric:tabular-nums;white-space:nowrap}
+.t em{font-style:normal;font-size:14px;color:var(--mut);margin-left:3px}
+.t.pw b{color:var(--pw)}.t.hr b{color:var(--hr)}.t.ve b{color:var(--ve)}.t.co b{color:var(--co)}
+.pal{display:flex;justify-content:space-between;flex-wrap:wrap;gap:8px;margin:14px 0 6px;font-size:15px;color:var(--mut)}.pal strong{color:var(--ink);font-size:19px}
+.bar{height:8px;background:var(--line);border-radius:4px;overflow:hidden}.bar i{display:block;height:100%;background:var(--ink);width:0}
+.ch{position:relative;margin-top:10px;border-top:1px solid var(--line);padding-top:4px}
+.ch h3{margin:0;font-size:14px;font-weight:600;display:flex;gap:14px;flex-wrap:wrap}
+.ch h3 i{font-style:normal;font-weight:500}
+.ch .fig{position:relative;height:clamp(110px,16vw,170px)}.ch canvas{position:absolute;inset:0;width:100%;height:100%}
+.ctl{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px;position:sticky;bottom:0;background:var(--bg);padding:10px 0;border-top:1px solid var(--line)}
+.log{font-size:14px;color:var(--mut);max-height:110px;overflow:auto;margin-top:8px}
+@media(max-width:700px){.cards{grid-template-columns:minmax(0,1fr)}.tiles{grid-template-columns:repeat(2,minmax(0,1fr))}.ci{grid-template-columns:16px minmax(0,1fr) auto}.ci .b{grid-column:2/-1}.steps{margin-left:0}
+.stack thead{display:none}.stack tr{display:grid;grid-template-columns:1fr 1fr;gap:4px;padding:8px 0;border-bottom:1px solid var(--line)}.stack td:first-child{grid-column:1/-1}}
+</style>
+</head>
+<body>
+<header>
+  <div class="logo"><b>RM</b>Pilote Séance</div>
+  <nav class="steps" id="steps"></nav>
+</header>
+<main>
+
+<section data-s="0">
+  <h1>Quel test aujourd'hui ?</h1>
+  <p class="lead">Choisis la machine. Les connexions, les références et les protocoles s'adaptent ensuite.</p>
+  <div class="cards">
+    <button class="card" data-m="velo"><svg viewBox="0 0 86 64" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"><circle cx="20" cy="44" r="14"/><path d="M20 44 34 22h22l-8 22M34 22l-4-8h8M56 22l4-6h8M48 44h20M60 44v14M40 58h40"/><rect x="52" y="34" width="16" height="16" rx="8" stroke="var(--br)"/></svg><div><strong>Home trainer</strong><span>Elite Suito-T · ERG en watts ou pente</span></div></button>
+    <button class="card" data-m="tapis"><svg viewBox="0 0 86 64" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"><path d="M6 52 80 44M10 58h66M70 44V12h10"/><circle cx="40" cy="12" r="5"/><path d="m38 18-6 14 10 6-2 12M32 32l-8-2M38 22l10 6" stroke="var(--br)"/></svg><div><strong>Tapis de course</strong><span>Vitesse et inclinaison pilotées</span></div></button>
+  </div>
+  <details class="box" id="cfg"><summary style="cursor:pointer;font-weight:600">Sauvegarde Google Sheet</summary>
+    <p class="note">Colle l'adresse /exec de ton Apps Script et la clé écrite en haut de Code.gs. Réglé une fois par appareil.</p>
+    <div class="row"><label class="f" style="flex:1 1 320px">Adresse Apps Script<input id="apiU" style="width:100%" placeholder="https://script.google.com/macros/s/…/exec"></label>
+    <label class="f">Clé<input id="apiK"></label><button class="b" id="apiT" style="align-self:end">Tester</button></div>
+    <p class="note" id="apiS"></p></details>
+</section>
+
+<section data-s="1" class="hide">
+  <h1>Vérification des connexions</h1>
+  <p class="lead">Chaque capteur doit passer au vert avec une valeur reçue en direct avant de lancer le test.</p>
+  <div class="warn hide" id="noBle">Bluetooth indisponible dans ce navigateur. Sur iPhone et iPad, ouvre l'appli dans <b>Bluefy</b>. Ici, utilise le mode démo pour essayer.</div>
+  <div class="chk" id="chk"></div>
+  <div class="row" style="margin-top:14px">
+    <button class="b" id="demo">Mode démo : simuler tous les capteurs</button>
+    <label class="f hide" id="refWrap">Puissance de référence<select id="pref"><option value="ht">Home trainer</option><option value="velo">Capteur du vélo</option></select></label>
+  </div>
+</section>
+
+<section data-s="2" class="hide">
+  <h1>D'où part-on ?</h1>
+  <p class="lead">Si le client connaît ses valeurs, le test démarre au bon niveau. Sinon, on estime à partir du poids et du niveau.</p>
+  <div class="row">
+    <label class="f">Athlète<input id="ath" style="width:220px" placeholder="Nom Prénom"></label>
+    <label class="f">Poids (kg)<input id="kg" type="number" inputmode="decimal" value="70"></label>
+  </div>
+  <div style="margin:18px 0 10px" class="seg" id="known"><button data-k="1" class="on">Il connaît ses valeurs</button><button data-k="0">À estimer</button></div>
+  <div class="row" id="kv"></div>
+  <div class="row hide" id="ev"><label class="f">Niveau<select id="lvl"><option value="0">Débutant / reprise</option><option value="1" selected>Intermédiaire</option><option value="2">Confirmé</option><option value="3">Compétiteur</option></select></label></div>
+  <div class="box"><div class="note">Point de départ du test</div><div class="start" id="startTxt">–</div><div class="note" id="refTxt"></div></div>
+</section>
+
+<section data-s="3" class="hide">
+  <h1>Choix du test</h1>
+  <p class="lead">Les intensités en % sont recalculées avec les références de l'étape précédente.</p>
+  <div class="tl" id="tl"></div>
+  <div class="prev"><canvas id="pv"></canvas></div>
+  <div class="note" id="pSum"></div>
+  <div class="row" style="margin-top:12px"><button class="b" id="pNew">Créer un test</button><button class="b" id="pEdit">Modifier</button><button class="b" id="pDup">Dupliquer</button><button class="b d" id="pDel">Supprimer</button></div>
+  <div class="box hide" id="ed">
+    <input id="pName" style="width:100%;font-weight:600" aria-label="Nom du test">
+    <table class="stack" style="margin-top:10px"><thead id="eh"></thead><tbody id="es"></tbody></table>
+    <div class="row" style="margin-top:10px">
+      <button class="b s" id="sAdd">+ Étape</button>
+      <span class="note">Paliers auto :</span>
+      <input id="g0" type="number" style="width:80px" title="Départ" value="40"><select id="gU"></select>
+      <span class="note">+</span><input id="gI" type="number" style="width:70px" value="5"><span class="note">par palier de</span>
+      <input id="gD" style="width:70px" value="3:00"><span class="note">×</span><input id="gN" type="number" style="width:60px" value="8">
+      <button class="b s" id="gGo">Ajouter</button>
+    </div>
+    <div class="row" style="margin-top:12px"><button class="b p" id="pSave">Enregistrer le test</button><button class="b" id="pCancel">Annuler</button></div>
+  </div>
+</section>
+
+<section data-s="4" class="hide">
+  <h1>Analyseur PAIRFS ZoneX</h1>
+  <p class="lead">Le ZoneX mesure la ventilation (VE), la production de CO2 (VCO2) et l'équivalent respiratoire EqCO2, mais pas la VO2.</p>
+  <div class="opt" id="gas">
+    <label><input type="radio" name="gas" value="none" checked><div><strong>Sans analyseur</strong><br><span class="note">Test puissance + FC uniquement.</span></div></label>
+    <label><input type="radio" name="gas" value="import"><div><strong>Importer l'export ZoneX après le test</strong><br><span class="note">Lance l'enregistrement sur l'appli ZoneX au même moment que « Démarrer ». Le fichier CSV est ensuite superposé aux courbes.</span></div></label>
+    <label><input type="radio" name="gas" value="demo"><div><strong>Données simulées (démo)</strong><br><span class="note">Pour voir l'affichage VE, VCO2, FR et EqCO2 en direct.</span></div></label>
+    <label style="opacity:.55;cursor:default"><input type="radio" name="gas" value="live" disabled><div><strong>Connexion directe en Bluetooth</strong><br><span class="note">Pas encore possible : il faut le protocole Bluetooth du ZoneX, à demander à PAIRFS.</span></div></label>
+  </div>
+</section>
+
+<section data-s="5" class="hide">
+  <div class="row" style="justify-content:space-between"><h1 id="rTitle" style="font-size:28px">–</h1><span class="note" id="rAth"></span></div>
+  <div class="tiles">
+    <div class="t pw"><span id="lP">Puissance</span><b id="vP">–</b><em id="uP">W</em></div>
+    <div class="t"><span>Cible palier</span><b id="vT">–</b><em id="uT">W</em></div>
+    <div class="t"><span>Reste palier</span><b id="vR">–</b></div>
+    <div class="t hr"><span>Fréq. cardiaque</span><b id="vH">–</b><em>bpm</em></div>
+    <div class="t ve"><span>VE</span><b id="vVE">–</b><em>L/min</em></div>
+    <div class="t co"><span>VCO2</span><b id="vCO">–</b><em>L/min</em></div>
+    <div class="t"><span id="lC">Cadence</span><b id="vC">–</b><em id="uC">rpm</em></div>
+    <div class="t"><span>Temps total</span><b id="vE">0:00</b></div>
+  </div>
+  <div class="pal"><div>Palier <strong id="sN">–</strong></div><div id="sNext">Ensuite : –</div></div>
+  <div class="bar"><i id="prog"></i></div>
+  <div class="ch"><h3><span>Paliers et <i style="color:var(--pw)" id="l1">puissance</i></span></h3><div class="fig" style="height:clamp(150px,22vw,230px)"><canvas id="c1"></canvas></div></div>
+  <div class="ch"><h3><i style="color:var(--hr)">Fréquence cardiaque</i></h3><div class="fig"><canvas id="c2"></canvas></div></div>
+  <div class="ch" id="ch3"><h3><i style="color:var(--ve)">VE</i><i style="color:var(--co)">VCO2</i><i style="color:var(--mut)">EqCO2</i></h3><div class="fig"><canvas id="c3"></canvas></div></div>
+  <div class="row hide" id="impRow" style="margin-top:10px"><label class="b" style="display:inline-flex;align-items:center">Importer le CSV ZoneX<input type="file" id="zx" accept=".csv,.txt" class="hide"></label><label class="f" style="flex-direction:row;align-items:center">Décalage (s)<input id="zxOff" type="number" value="0" style="width:90px"></label></div>
+  <div class="ctl">
+    <button class="b p" id="bGo">Démarrer</button>
+    <button class="b" id="bPause" disabled>Pause</button>
+    <button class="b" id="bNext" disabled>Palier suivant</button>
+    <button class="b" id="bMin" disabled>−10 W</button>
+    <button class="b" id="bPlus" disabled>+10 W</button>
+    <button class="b" id="bMark" disabled>Marqueur</button>
+    <button class="b d" id="bStop" disabled>Arrêter</button>
+    <button class="b" id="bCsv" disabled>Copier les données</button>
+  </div>
+  <div class="log" id="log"></div>
+</section>
+
+<div class="nav" id="nav"><button class="b" id="back">Retour</button><button class="b p" id="next">Continuer</button></div>
+</main>
+
+<script>
+{
+const $=id=>document.getElementById(id),Q=s=>document.querySelectorAll(s);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const mmss=s=>{s=Math.max(0,Math.round(s));return Math.floor(s/60)+':'+String(s%60).padStart(2,'0')};
+const parseT=t=>{t=String(t).trim();if(t.includes(':')){const[a,b]=t.split(':');return(+a||0)*60+(+b||0)}return +t||0};
+const GAS=typeof google!=='undefined'&&google.script&&google.script.run;
+const store={get(k,d){try{const v=localStorage.getItem('ps2_'+k);return v==null?d:JSON.parse(v)}catch(e){return d}},set(k,v){try{localStorage.setItem('ps2_'+k,JSON.stringify(v))}catch(e){}}};
+
+/* ---------- état ---------- */
+const S={step:0,mach:store.get('mach',null),known:true,ref:store.get('ref',{ftp:250,pma:330,vma:15}),kg:store.get('kg',70),lvl:1,gas:'none',test:null};
+const NAMES=['Machine','Connexions','Références','Test','PAIRFS','Séance'];
+
+/* ---------- protocoles ---------- */
+const st=(n,d,m,a,b,u,i)=>({n,d,m,a,b:b??'',u,i:i??''});
+const DEF=[
+ {id:'v1',type:'velo',nom:'Paliers 3 min (seuils lactate / ventilatoires)',etapes:[st('Échauffement',600,'erg',35,'','%PMA'),...Array.from({length:10},(_,k)=>st('Palier '+(k+1),180,'erg',40+7.5*k,'','%PMA'))]},
+ {id:'v2',type:'velo',nom:'Rampe PMA / VO2max',etapes:[st('Échauffement',300,'erg',35,'','%PMA'),st('Rampe jusqu\'à épuisement',900,'erg',40,130,'%PMA'),st('Retour au calme',300,'erg',30,'','%PMA')]},
+ {id:'v3',type:'velo',nom:'Test FTP 20 min',etapes:[st('Échauffement',600,'erg',55,'','%FTP'),st('Activation',180,'erg',105,'','%FTP'),st('Récupération',300,'erg',50,'','%FTP'),st('20 min à fond',1200,'pente',2,'','%'),st('Retour au calme',600,'erg',50,'','%FTP')]},
+ {id:'t1',type:'tapis',nom:'Paliers VMA 2 min',etapes:[st('Échauffement',600,'vit',55,'','%VMA',1),...Array.from({length:12},(_,k)=>st('Palier '+(k+1),120,'vit',60+5*k,'','%VMA',1))]},
+ {id:'t2',type:'tapis',nom:'Rampe vitesse continue',etapes:[st('Échauffement',300,'vit',55,'','%VMA',1),st('Rampe',840,'vit',60,130,'%VMA',1),st('Retour au calme',300,'vit',45,'','%VMA',0)]}
+];
+let P=store.get('prot',null)||JSON.parse(JSON.stringify(DEF));
+const API={get u(){return store.get('apiU','')},get k(){return store.get('apiK','')}};
+async function api(a,data){if(GAS)return new Promise((ok,ko)=>google.script.run.withSuccessHandler(ok).withFailureHandler(ko)[a](data==null?undefined:JSON.stringify(data)));
+  if(!API.u)return null;
+  const r=a==='getProtocols'?await fetch(API.u+'?a=get&k='+encodeURIComponent(API.k)):await fetch(API.u,{method:'POST',body:JSON.stringify({a,k:API.k,data})});
+  const j=await r.json();if(j.error)throw new Error(j.error);return a==='getProtocols'?JSON.stringify(j.data):j}
+const persist=()=>{store.set('prot',P);api('saveProtocols',P).catch(e=>console.warn(e))};
+async function pull(){try{const j=await api('getProtocols');const a=j&&JSON.parse(j);if(a&&a.length){P=a;renderTests();return a.length}return 0}catch(e){throw e}}
+pull().catch(()=>{});
+$('apiU').value=API.u;$('apiK').value=API.k;
+$('apiU').onchange=()=>store.set('apiU',$('apiU').value.trim());$('apiK').onchange=()=>store.set('apiK',$('apiK').value.trim());
+$('apiT').onclick=async()=>{store.set('apiU',$('apiU').value.trim());store.set('apiK',$('apiK').value.trim());$('apiS').textContent='Test en cours…';
+  try{const n=await pull();if(n===0)await api('saveProtocols',P);$('apiS').textContent='Connecté au Google Sheet ✓ ('+(n||P.length)+' protocoles)'}catch(e){$('apiS').textContent='Échec : '+e.message}};
+const total=p=>p.etapes.reduce((s,e)=>s+(+e.d||0),0);
+function conv(v,u){const R=S.ref;return u==='%FTP'?v*R.ftp/100:u==='%PMA'?v*R.pma/100:u==='%VMA'?v*R.vma/100:v}
+function stepVal(e,t){const a=+e.a||0,b=e.b===''?a:+e.b;return conv(a+(b-a)*Math.min(1,t/Math.max(1,e.d)),e.u)}
+function at(p,t){let s=0;for(let i=0;i<p.etapes.length;i++){const e=p.etapes[i];if(t<s+e.d)return{i,e,t:t-s,rem:s+e.d-t};s+=e.d}return null}
+const isV=()=>S.mach!=='tapis',UNIT=()=>isV()?'W':'km/h';
+const fmt=v=>isV()?Math.round(v):v.toFixed(1);
+
+/* ---------- navigation ---------- */
+function go(n){S.step=n;Q('section[data-s]').forEach(s=>s.classList.toggle('hide',+s.dataset.s!==n));
+  $('steps').innerHTML=NAMES.map((t,i)=>`<button data-g="${i}" class="${i===n?'on':i<n?'done':''}">${i+1}. ${t}</button>`).join('');
+  $('back').classList.toggle('hide',n===0);$('nav').classList.toggle('hide',n===5);
+  $('next').textContent=n===4?'Aller à la séance':'Continuer';
+  if(n===1)renderChk();if(n===2)renderRef();if(n===3)renderTests();if(n===5)prepRun();canNext();scrollTo(0,0)}
+function canNext(){const n=S.step;let ok=true;if(n===0)ok=!!S.mach;if(n===1)ok=machOk();if(n===3)ok=!!S.test;$('next').disabled=!ok}
+$('steps').onclick=e=>{const g=e.target.dataset.g;if(g!=null&&+g<=S.step)go(+g)};
+$('back').onclick=()=>go(S.step-1);$('next').onclick=()=>go(S.step+1);
+Q('.card').forEach(c=>{c.classList.toggle('on',c.dataset.m===S.mach);c.onclick=()=>{S.mach=c.dataset.m;store.set('mach',S.mach);S.test=null;Q('.card').forEach(x=>x.classList.toggle('on',x===c));canNext();go(1)}});
+
+/* ---------- Bluetooth ---------- */
+const BLE=!!navigator.bluetooth;if(!BLE)$('noBle').classList.remove('hide');
+const FRAMED=(()=>{try{return window.self!==window.top}catch(e){return true}})();if(BLE&&FRAMED){$('noBle').innerHTML='Cette page est affichée dans un cadre (Apps Script) : Bluefy y bloque la connexion Bluetooth. Ouvre la version hébergée sur GitHub Pages.';$('noBle').classList.remove('hide')}
+const L={};const seen={};const mark=k=>seen[k]=Date.now();const fresh=k=>Date.now()-(seen[k]||0)<3500;
+let ctrl=null,demo=false,crank=null;
+function log(t){$('log').insertAdjacentHTML('afterbegin','<div>'+mmss(R.el)+' · '+esc(t)+'</div>')}
+async function cmd(bytes){if(!ctrl||demo)return;try{const b=new Uint8Array(bytes);await(ctrl.writeValueWithResponse?ctrl.writeValueWithResponse(b):ctrl.writeValue(b))}catch(e){log('Commande refusée : '+e.message)}}
+const MSG={};const say=(k,t)=>{MSG[k]=t;renderChk()};
+const tmo=(p,ms,what)=>Promise.race([p,new Promise((_,r)=>setTimeout(()=>r(new Error(what+' : pas de réponse après '+ms/1000+' s')),ms))]);
+async function pick(k,services,opt){say(k,'1/4 Ouverture de la liste Bluetooth…');
+  const dev=await navigator.bluetooth.requestDevice({filters:[{services}],optionalServices:opt||[]});
+  say(k,'2/4 « '+(dev.name||'appareil')+' » choisi, connexion…');
+  const gatt=await tmo(dev.gatt.connect(),12000,'Connexion');say(k,'3/4 Connecté, lecture des services…');return{dev,gatt}}
+function fail(k,e){const m=String(e&&e.message||e);
+  say(k,'Échec : '+m+(/cancel|annul/i.test(m)?'':' · Vérifie qu\'aucune autre appli (Zwift, MyETapp, montre) n\'est connectée à cet appareil, puis réessaie.'))}
+async function connMachine(){const k='mach';try{
+  const{dev,gatt}=await pick(k,[0x1826]);const srv=await tmo(gatt.getPrimaryService(0x1826),8000,'Service FTMS');
+  const data=await srv.getCharacteristic(isV()?0x2ad2:0x2acd);
+  data.addEventListener('characteristicvaluechanged',ev=>isV()?parseBike(ev.target.value):parseTread(ev.target.value));await data.startNotifications();
+  say(k,'4/4 Prise de contrôle…');ctrl=await srv.getCharacteristic(0x2ad9);await ctrl.startNotifications();await cmd([0x00]);await cmd([0x07]);
+  dev.addEventListener('gattserverdisconnected',()=>{ctrl=null;delete seen.mach;say(k,'Déconnecté')});L.machName=dev.name;say(k,'Connecté, en attente des données… pédale un peu');
+}catch(e){fail(k,e)}}
+async function connCps(){const k='pv';try{
+  const{gatt}=await pick(k,[0x1818]);const ch=await(await tmo(gatt.getPrimaryService(0x1818),8000,'Service puissance')).getCharacteristic(0x2a63);
+  ch.addEventListener('characteristicvaluechanged',ev=>{const d=ev.target.value,f=d.getUint16(0,true);let o=4;L.pv=d.getInt16(2,true);mark('pv');
+    if(f&1)o+=1;if(f&4)o+=2;if(f&16)o+=6;if(f&32){const c=d.getUint16(o,true),t=d.getUint16(o+2,true);if(crank&&t!==crank.t){L.cadv=Math.round(((c-crank.c+65536)%65536)/(((t-crank.t+65536)%65536)/1024)*60)}crank={c,t}}});
+  await ch.startNotifications();say(k,'Connecté, pédale pour réveiller le capteur…');
+}catch(e){fail(k,e)}}
+async function connHr(){const k='hr';try{
+  const{gatt}=await pick(k,['heart_rate']);const ch=await(await tmo(gatt.getPrimaryService('heart_rate'),8000,'Service cardio')).getCharacteristic('heart_rate_measurement');
+  ch.addEventListener('characteristicvaluechanged',ev=>{const d=ev.target.value;L.hr=(d.getUint8(0)&1)?d.getUint16(1,true):d.getUint8(1);mark('hr')});
+  await ch.startNotifications();say(k,'Connectée, en attente du pouls… (ceinture humidifiée ?)');
+}catch(e){fail(k,e)}}
+const ROWS={velo:[['mach','Home trainer (pilotage)','Elite Suito-T · protocole FTMS',connMachine,()=>L.v!=null?L.v.toFixed(1)+' km/h':'',1],
+  ['pht','Capteur de puissance du home trainer','Lu automatiquement via le home trainer',null,()=>L.pht!=null?L.pht+' W':'',0],
+  ['pv','Capteur de puissance du vélo','Pédales, manivelle ou moyeu · optionnel',connCps,()=>L.pv!=null?L.pv+' W':'',0],
+  ['hr','Ceinture cardio','Bluetooth · optionnelle mais recommandée',connHr,()=>L.hr?L.hr+' bpm':'',0]],
+ tapis:[['mach','Tapis de course (pilotage)','Vitesse et inclinaison · protocole FTMS',connMachine,()=>L.v!=null?L.v.toFixed(1)+' km/h':'',1],
+  ['hr','Ceinture cardio','Bluetooth · optionnelle mais recommandée',connHr,()=>L.hr?L.hr+' bpm':'',0]]};
+function renderChk(){const rows=ROWS[S.mach||'velo'];
+  $('chk').innerHTML=rows.map(([k,n,d,fn,v,req])=>`<div class="ci"><i class="dot ${fresh(k)?'ok':''}"></i><div><strong>${n}</strong>${req?' <span class="note">· obligatoire</span>':''}<small>${fresh(k)?'Données reçues ✓':esc(MSG[k]||d)}</small></div><span class="val">${fresh(k)?v():''}</span>${fn?`<button class="b s" data-c="${k}" ${!BLE&&!demo?'disabled':''}>${fresh(k)?'Reconnecter':'Connecter'}</button>`:'<span></span>'}</div>`).join('');
+  $('refWrap').classList.toggle('hide',!(isV()&&fresh('pv')&&fresh('pht')));$('demo').classList.toggle('p',demo);canNext()}
+$('chk').onclick=e=>{const k=e.target.dataset.c;if(k)ROWS[S.mach].find(r=>r[0]===k)[3]()};
+const machOk=()=>fresh('mach');
+setInterval(()=>{if(demo&&!R.on)sim(null,null);if(S.step===1)renderChk()},1000);
+$('demo').onclick=()=>{demo=!demo;if(demo){sim(null,null)}else{for(const k in seen)delete seen[k]}renderChk()};
+$('pref').onchange=()=>{};
+
+/* ---------- simulation ---------- */
+function sim(e,tg){const pma=S.ref.pma;let p;
+  if(isV()){const want=tg!=null&&e&&e.m==='erg'?tg:e&&e.m==='pente'?S.ref.ftp*1.03:110;p=Math.max(0,Math.round((L.pht??want)+(want-(L.pht??want))*.35+(Math.random()-.5)*12));
+    L.pht=p;L.pv=Math.round(p*1.02+(Math.random()-.5)*8);L.cad=L.cadv=Math.round(88+(Math.random()-.5)*6);L.v=31+(Math.random()-.5);['mach','pht','pv'].forEach(mark)}
+  else{const want=tg??9;L.v=+(L.v??want)+(want-(L.v??want))*.4;L.inc=e?+e.i||0:1;mark('mach');p=pma*(L.v/S.ref.vma)}
+  const hT=60+130*Math.min(1.05,p/pma);L.hr=Math.round((L.hr??70)+(hT-(L.hr??70))*.04);mark('hr');
+  if(S.gas==='demo'){const x=p/pma,eq=30-3*Math.min(1,x/.7)+Math.max(0,(x-.85)*45);L.vco2=+(0.35+3.6*x*(1+(Math.random()-.5)*.05)).toFixed(2);L.ve=+(L.vco2*eq).toFixed(1);L.eq=+eq.toFixed(1);L.fr=Math.round(14+L.ve*.32)}}
+
+/* ---------- références ---------- */
+const EST={v:[2.6,3.4,4.2,5.0],t:[11,13.5,16,18.5]};
+function renderRef(){$('ath').value=store.get('ath','');$('kg').value=S.kg;
+  const f=isV()?[['ftp','FTP (W)'],['pma','PMA (W)']]:[['vma','VMA (km/h)']];
+  $('kv').innerHTML=f.map(([k,l])=>`<label class="f">${l}<input data-r="${k}" type="number" inputmode="decimal" value="${S.ref[k]}"></label>`).join('');
+  Q('#known button').forEach(b=>b.classList.toggle('on',+b.dataset.k===+S.known));$('kv').classList.toggle('hide',!S.known);$('ev').classList.toggle('hide',S.known);refTxt()}
+function refTxt(){if(!S.known){const l=+$('lvl').value;if(isV()){S.ref.pma=Math.round(EST.v[l]*S.kg/5)*5;S.ref.ftp=Math.round(S.ref.pma*.76/5)*5}else S.ref.vma=EST.t[l]}
+  store.set('ref',S.ref);store.set('kg',S.kg);
+  const p=S.test||P.find(x=>x.type===S.mach);const s0=p&&p.etapes.find(e=>/palier|rampe/i.test(e.n))||p&&p.etapes[0];
+  $('startTxt').textContent=s0?`${p.nom} : départ à ${fmt(stepVal(s0,0))} ${s0.m==='pente'?'% de pente':UNIT()}`:'–';
+  $('refTxt').textContent=(isV()?`FTP ${S.ref.ftp} W · PMA ${S.ref.pma} W · ${(S.ref.pma/S.kg).toFixed(1)} W/kg`:`VMA ${S.ref.vma} km/h`)+(S.known?' · valeurs connues':' · valeurs estimées, à affiner après le test')}
+$('known').onclick=e=>{const k=e.target.dataset.k;if(k==null)return;S.known=k==='1';renderRef()};
+$('kv').oninput=e=>{const k=e.target.dataset.r;if(k){S.ref[k]=+e.target.value||0;refTxt()}};
+$('kg').oninput=()=>{S.kg=+$('kg').value||70;refTxt()};$('lvl').onchange=refTxt;$('ath').oninput=()=>store.set('ath',$('ath').value);
+
+/* ---------- tests + éditeur ---------- */
+let E=null;
+function renderTests(){const list=P.filter(p=>p.type===S.mach);if(!S.test||S.test.type!==S.mach)S.test=list[0]||null;
+  $('tl').innerHTML=list.map(p=>`<button data-id="${esc(p.id)}" class="${S.test&&p.id===S.test.id?'on':''}"><strong>${esc(p.nom)}</strong><small>${p.etapes.length} étapes · ${mmss(total(p))}</small></button>`).join('');
+  if(S.test){plot($('pv'),S.test,false);$('pSum').textContent=`Départ ${fmt(stepVal(S.test.etapes[0],0))} ${UNIT()} · durée max ${mmss(total(S.test))}`}canNext()}
+$('tl').onclick=e=>{const b=e.target.closest('button');if(b){S.test=P.find(p=>p.id===b.dataset.id);renderTests()}};
+const UN=()=>isV()?['W','%FTP','%PMA']:['km/h','%VMA'];
+function openEd(p){E=JSON.parse(JSON.stringify(p));$('ed').classList.remove('hide');$('pName').value=E.nom;
+  $('eh').innerHTML='<tr><th>Étape</th><th>Durée</th><th>Mode</th><th>Début</th><th>Fin (rampe)</th><th>Unité</th>'+(isV()?'':'<th>Pente %</th>')+'<th></th></tr>';
+  $('gU').innerHTML=UN().map(u=>`<option>${u}</option>`).join('');rowsEd()}
+function rowsEd(){const modes=isV()?[['erg','Puissance'],['pente','Pente'],['libre','Libre']]:[['vit','Vitesse']];
+  $('es').innerHTML=E.etapes.map((e,i)=>`<tr data-i="${i}"><td><input data-k="n" value="${esc(e.n)}"></td><td><input data-k="d" value="${mmss(e.d)}"></td>
+  <td><select data-k="m">${modes.map(([v,l])=>`<option value="${v}"${e.m===v?' selected':''}>${l}</option>`).join('')}</select></td>
+  <td><input data-k="a" type="number" value="${esc(e.a)}"></td><td><input data-k="b" type="number" value="${esc(e.b)}" placeholder="—"></td>
+  <td><select data-k="u">${(e.m==='pente'?['%']:UN()).map(u=>`<option${e.u===u?' selected':''}>${u}</option>`).join('')}</select></td>
+  ${isV()?'':`<td><input data-k="i" type="number" step="0.5" value="${esc(e.i)}"></td>`}<td><button class="b s" data-x="${i}" aria-label="Supprimer">✕</button></td></tr>`).join('')}
+$('es').oninput=$('es').onchange=e=>{const tr=e.target.closest('tr'),k=e.target.dataset.k;if(!tr||!k)return;const s=E.etapes[+tr.dataset.i],v=e.target.value;
+  s[k]=k==='d'?parseT(v):'abi'.includes(k)?(v===''?'':+v):v;if(k==='m'&&e.type==='change'){s.u=s.m==='pente'?'%':UN()[0];rowsEd()}};
+$('es').onclick=e=>{const x=e.target.dataset.x;if(x!=null){E.etapes.splice(+x,1);rowsEd()}};
+$('sAdd').onclick=()=>{E.etapes.push(isV()?st('Palier',180,'erg',150,'','W'):st('Palier',120,'vit',10,'','km/h',1));rowsEd()};
+$('gGo').onclick=()=>{const a=+$('g0').value,inc=+$('gI').value,d=parseT($('gD').value),n=+$('gN').value,u=$('gU').value;
+  for(let k=0;k<n;k++)E.etapes.push(isV()?st('Palier '+(k+1),d,'erg',+(a+inc*k).toFixed(2),'',u):st('Palier '+(k+1),d,'vit',+(a+inc*k).toFixed(2),'',u,1));rowsEd()};
+$('pName').oninput=()=>E.nom=$('pName').value;
+$('pNew').onclick=()=>openEd({id:'p'+Date.now(),type:S.mach,nom:'Nouveau test',etapes:[isV()?st('Échauffement',600,'erg',35,'','%PMA'):st('Échauffement',600,'vit',55,'','%VMA',1)]});
+$('pEdit').onclick=()=>S.test&&openEd(S.test);
+$('pDup').onclick=()=>S.test&&openEd({...JSON.parse(JSON.stringify(S.test)),id:'p'+Date.now(),nom:S.test.nom+' (copie)'});
+$('pDel').onclick=()=>{if(!S.test)return;P=P.filter(p=>p.id!==S.test.id);S.test=null;persist();renderTests()};
+$('pCancel').onclick=()=>$('ed').classList.add('hide');
+$('pSave').onclick=()=>{const i=P.findIndex(p=>p.id===E.id);if(i<0)P.push(E);else P[i]=E;persist();S.test=E;$('ed').classList.add('hide');renderTests()};
+Q('input[name=gas]').forEach(r=>r.onchange=()=>S.gas=r.value);
+
+/* ---------- séance ---------- */
+const R={on:false,pause:false,el:0,off:0,last:0,sent:'',rows:[],mk:[],tm:null};let ZX=[];
+function prepRun(){$('rTitle').textContent=S.test.nom;$('rAth').textContent=($('ath').value||'Athlète')+' · '+(isV()?`FTP ${S.ref.ftp} W · PMA ${S.ref.pma} W`:`VMA ${S.ref.vma} km/h`);
+  $('lP').textContent=isV()?'Puissance':'Vitesse';$('uP').textContent=UNIT();$('l1').textContent=isV()?'puissance':'vitesse';
+  $('lC').textContent=isV()?'Cadence':'Pente';$('uC').textContent=isV()?'rpm':'%';$('bMin').textContent=isV()?'−10 W':'−0,5 km/h';$('bPlus').textContent=isV()?'+10 W':'+0,5 km/h';
+  $('ch3').classList.toggle('hide',S.gas==='none');$('impRow').classList.toggle('hide',S.gas!=='import');drawAll()}
+function start(){Object.assign(R,{on:true,pause:false,el:0,off:0,sent:'',rows:[],mk:[]});R.last=performance.now();R.tm=setInterval(tick,250);btns(true);log('Départ : '+S.test.nom);navigator.wakeLock?.request('screen').catch(()=>{})}
+function tick(){const now=performance.now(),dt=(now-R.last)/1000;R.last=now;if(R.pause)return;
+  const sec=Math.floor(R.el);R.el+=dt;const s=at(S.test,R.el);if(!s){stop('Test terminé');return}
+  let tg=s.e.m==='libre'?null:stepVal(s.e,s.t);if(tg!=null&&s.e.m!=='pente')tg=isV()?Math.max(0,Math.round(tg+R.off)):Math.max(0,+(tg+R.off).toFixed(1));
+  if(demo)sim(s.e,tg);
+  const key=s.e.m+tg+(s.e.i??'');if(key!==R.sent){R.sent=key;
+    if(s.e.m==='erg')cmd([0x05,tg&255,(tg>>8)&255]);
+    else if(s.e.m==='pente'){const g=Math.round(tg*100);cmd([0x11,0,0,g&255,(g>>8)&255,40,51])}
+    else if(s.e.m==='vit'){const v=Math.round(tg*100),i=Math.round((+s.e.i||0)*10);cmd([0x02,v&255,v>>8]);cmd([0x03,i&255,(i>>8)&255])}}
+  const pw=isV()?(($('pref').value==='velo'&&fresh('pv'))?L.pv:L.pht??L.pv):L.v;
+  show(s,tg,pw);
+  if(Math.floor(R.el)!==sec){const t=Math.floor(R.el),mk=R.mk.find(m=>m.t===t);
+    R.rows.push({t,i:s.i+1,n:s.e.n,tg,pw:pw??null,pht:L.pht??'',pv:L.pv??'',cad:isV()?(L.cad??L.cadv??''):(L.inc??''),hr:L.hr??null,ve:L.ve??null,vco2:L.vco2??null,fr:L.fr??'',eq:L.eq??null,mk:mk?mk.n:''});
+    if(t%2===0)drawAll()}}
+function show(s,tg,pw){const p=S.test,n=p.etapes[s.i+1];$('vP').textContent=pw==null?'–':fmt(pw);
+  $('vT').textContent=tg==null?'libre':s.e.m==='pente'?tg.toFixed(1):fmt(tg);$('uT').textContent=s.e.m==='pente'?'% pente':UNIT();
+  $('vR').textContent=mmss(s.rem);$('vE').textContent=mmss(R.el);$('vH').textContent=L.hr??'–';
+  $('vVE').textContent=L.ve??'–';$('vCO').textContent=L.vco2??'–';$('vC').textContent=isV()?(L.cad??L.cadv??'–'):(L.inc??s.e.i??'–');
+  $('sN').textContent=`${s.i+1}/${p.etapes.length} · ${s.e.n}`+(R.off?` (${R.off>0?'+':''}${isV()?R.off+' W':R.off.toFixed(1)+' km/h'})`:'');
+  $('sNext').textContent='Ensuite : '+(n?`${n.n} · ${n.m==='libre'?'libre':fmt(stepVal(n,0))+' '+(n.m==='pente'?'%':UNIT())} · ${mmss(n.d)}`:'fin du test');
+  $('prog').style.width=100*R.el/total(p)+'%'}
+function stop(w){if(!R.on)return;clearInterval(R.tm);R.on=false;btns(false);$('bCsv').disabled=!R.rows.length;log(w);cmd([0x08,0x01]);drawAll();
+  if(R.rows.length)api('saveResult',{date:new Date().toISOString(),athlete:$('ath').value,machine:S.mach,ref:S.ref,test:S.test.nom,rows:R.rows}).then(r=>r&&log('Résultats enregistrés dans le Google Sheet')).catch(e=>log('Enregistrement Sheet impossible : '+e.message+' · copie les données'))}
+function btns(on){$('bGo').disabled=on;['bPause','bNext','bMin','bPlus','bMark','bStop'].forEach(i=>$(i).disabled=!on);$('bPause').textContent='Pause'}
+$('bGo').onclick=start;$('bStop').onclick=()=>stop('Arrêt à '+mmss(R.el));
+$('bPause').onclick=()=>{R.pause=!R.pause;$('bPause').textContent=R.pause?'Reprendre':'Pause';log(R.pause?'Pause':'Reprise')};
+$('bNext').onclick=()=>{const s=at(S.test,R.el);if(s){R.el+=s.rem+.01;log('Palier suivant')}};
+$('bMin').onclick=()=>{R.off-=isV()?10:.5;log('Cible ajustée')};$('bPlus').onclick=()=>{R.off+=isV()?10:.5;log('Cible ajustée')};
+$('bMark').onclick=()=>{R.mk.push({t:Math.floor(R.el),n:'M'+(R.mk.length+1)});log('Marqueur M'+R.mk.length+' (lactate, RPE…)');drawAll()};
+$('bCsv').onclick=async()=>{const h='temps_s;etape;nom;cible;'+(isV()?'puissance_ref_W;puissance_HT_W;puissance_velo_W;cadence':'vitesse_kmh;;;pente')+';fc;VE;VCO2;FR;EqCO2;marqueur';
+  const csv=[h,...R.rows.map(r=>[r.t,r.i,r.n,r.tg??'',r.pw??'',r.pht,r.pv,r.cad,r.hr??'',r.ve??'',r.vco2??'',r.fr,r.eq??'',r.mk].join(';'))].join('\n');
+  try{await navigator.clipboard.writeText(csv);log('Données copiées ('+R.rows.length+' lignes)')}catch(e){log('Copie refusée par le navigateur')}};
+$('zx').onchange=async e=>{const f=e.target.files[0];if(!f)return;const txt=await f.text(),lines=txt.trim().split(/\r?\n/),sep=lines[0].includes(';')?';':',';
+  const h=lines[0].split(sep).map(s=>s.trim()),fi=re=>h.findIndex(x=>re.test(x));
+  const it=fi(/temps|time|^t$|sec/i),ive=fi(/^VE\b|ventil/i),ico=fi(/VCO2/i),ieq=fi(/eq.?co2|VE.?\/.?VCO2/i);
+  if(it<0||(ive<0&&ico<0)){log('Colonnes non reconnues dans le CSV : '+h.join(', '));return}
+  ZX=lines.slice(1).map(l=>l.split(sep)).map(c=>({t:parseT(c[it]),ve:ive<0?null:+c[ive].replace(',','.'),vco2:ico<0?null:+c[ico].replace(',','.'),eq:ieq<0?null:+c[ieq].replace(',','.')}));
+  log('Import ZoneX : '+ZX.length+' lignes');drawAll()};
+$('zxOff').oninput=drawAll;
+
+/* ---------- courbes ---------- */
+const probe=document.createElement('i');probe.style.display='none';document.body.append(probe);
+const css=n=>{probe.style.color='var('+n+')';return getComputedStyle(probe).color};
+function frame(cv){const r=cv.getBoundingClientRect(),d=devicePixelRatio||1;cv.width=r.width*d;cv.height=r.height*d;const g=cv.getContext('2d');g.scale(d,d);g.font='12px Barlow';return[g,r.width,r.height]}
+function grid(g,W,H,T,Y,ticks,unit){g.strokeStyle=css('--line');g.fillStyle=css('--mut');g.lineWidth=1;
+  ticks.forEach(v=>{g.beginPath();g.moveTo(0,Y(v));g.lineTo(W,Y(v));g.stroke();if(W>380)g.fillText(v+' '+unit,4,Y(v)-3)});
+  if(W>300)for(let t=0;t<=T;t+=T>2400?600:300)g.fillText(Math.round(t/60)+'′',t/T*W+2,H-3)}
+function line(g,pts,X,Y,col,w=2){g.strokeStyle=col;g.lineWidth=w;g.beginPath();let f=1;pts.forEach(([t,v])=>{if(v==null||isNaN(v))return;f?g.moveTo(X(t),Y(v)):g.lineTo(X(t),Y(v));f=0});g.stroke()}
+function nice(mx,n){const st=[1,2,2.5,5,10,20,25,50,100,200].find(s=>mx/s<=n)||500;const a=[];for(let v=st;v<mx;v+=st)a.push(v);return a}
+function plot(cv,p,live){const[g,W,H]=frame(cv),T=Math.max(1,total(p)),vals=[];
+  p.etapes.forEach(e=>{if(e.m!=='pente'&&e.m!=='libre')vals.push(stepVal(e,0),stepVal(e,e.d))});
+  const rp=live?R.rows.map(r=>+r.pw||0):[];const mx=Math.max(isV()?200:12,...vals,...rp)*1.12;
+  const X=t=>t/T*W,Y=v=>H-16-v/mx*(H-24);grid(g,W,H,T,Y,nice(mx,4),UNIT());
+  let s=0;p.etapes.forEach(e=>{const x0=X(s),x1=X(s+e.d);g.fillStyle=css('--tgt');
+    if(e.m==='pente'||e.m==='libre'){const h=isV()?S.ref.ftp:S.ref.vma;g.globalAlpha=.5;g.fillRect(x0,Y(h),x1-x0,Y(0)-Y(h));g.globalAlpha=1;if(x1-x0>70){g.fillStyle=css('--ink');g.fillText(e.m==='pente'?'pente '+e.a+' %':'libre',x0+6,Y(h)+14)}}
+    else{g.beginPath();g.moveTo(x0,Y(0));g.lineTo(x0,Y(stepVal(e,0)));g.lineTo(x1,Y(stepVal(e,e.d)));g.lineTo(x1,Y(0));g.fill();
+      if(x1-x0>34&&!e.b){g.fillStyle=css('--ink');g.fillText(fmt(stepVal(e,0)),x0+3,Y(stepVal(e,0))-4)}}
+    s+=e.d});
+  if(live){line(g,R.rows.map(r=>[r.t,r.pw]),X,Y,css('--pw'));marks(g,X,H);cursor(g,X,H)}}
+function marks(g,X,H){g.fillStyle=css('--br');R.mk.forEach(m=>{g.fillRect(X(m.t)-1,0,2,H-16);g.fillText(m.n,X(m.t)+4,12)})}
+function cursor(g,X,H){if(R.el){g.fillStyle=css('--ink');g.fillRect(X(R.el)-1,0,2,H-16)}}
+function drawAll(){if(!S.test)return;const T=total(S.test);plot($('c1'),S.test,true);
+  {const[g,W,H]=frame($('c2')),hs=R.rows.map(r=>r.hr).filter(Boolean),lo=Math.min(60,...hs)-5,hi=Math.max(190,...hs)+5,X=t=>t/T*W,Y=v=>H-16-(v-lo)/(hi-lo)*(H-24);
+   grid(g,W,H,T,Y,[80,120,160],'bpm');line(g,R.rows.map(r=>[r.t,r.hr]),X,Y,css('--hr'));marks(g,X,H);cursor(g,X,H)}
+  if(S.gas==='none')return;
+  {const[g,W,H]=frame($('c3')),off=+$('zxOff').value||0,src=ZX.length?ZX.map(z=>({...z,t:z.t+off})):R.rows,X=t=>t/T*W;
+   const veM=Math.max(60,...src.map(r=>r.ve||0))*1.1,coM=Math.max(2,...src.map(r=>r.vco2||0))*1.1;
+   const Yv=v=>H-16-v/veM*(H-24),Yc=v=>H-16-v/coM*(H-24),Ye=v=>H-16-(v-15)/30*(H-24);
+   grid(g,W,H,T,Yv,nice(veM,3),'L/min');line(g,src.map(r=>[r.t,r.ve]),X,Yv,css('--ve'));line(g,src.map(r=>[r.t,r.vco2]),X,Yc,css('--co'));
+   g.setLineDash([4,4]);line(g,src.map(r=>[r.t,r.eq]),X,Ye,css('--mut'),1.5);g.setLineDash([]);marks(g,X,H);cursor(g,X,H)}}
+const ro=new ResizeObserver(()=>{if(S.step===5)drawAll();if(S.step===3&&S.test)plot($('pv'),S.test,false)});['c1','c2','c3','pv'].forEach(i=>ro.observe($(i)));
+
+go(S.mach?0:0);
+}
+</script>
+</body>
+</html>
