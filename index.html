@@ -83,7 +83,7 @@ td input,td select{width:100%;min-height:40px}
 </head>
 <body>
 <header>
-  <div class="logo"><b>RM</b>Pilote Séance</div>
+  <div class="logo"><b>RM</b>Pilote Séance <span style="font:500 12px Barlow;opacity:.6">v3</span></div>
   <nav class="steps" id="steps"></nav>
 </header>
 <main>
@@ -260,13 +260,22 @@ async function pick(k,services,opt){say(k,'1/4 Ouverture de la liste Bluetooth�
   say(k,'2/4 « '+(dev.name||'appareil')+' » choisi, connexion…');
   const gatt=await tmo(dev.gatt.connect(),12000,'Connexion');say(k,'3/4 Connecté, lecture des services…');return{dev,gatt}}
 function fail(k,e){const m=String(e&&e.message||e);
+  if(k==='pv'&&/^\d+$/.test(m)){say(k,'Échec (code '+m+') · le Suito-T apparaît aussi dans cette liste : ne le choisis pas ici, seulement les pédales ou la manivelle du vélo.');return}
   say(k,'Échec : '+m+(/cancel|annul/i.test(m)?'':' · Vérifie qu\'aucune autre appli (Zwift, MyETapp, montre) n\'est connectée à cet appareil, puis réessaie.'))}
+let ctrlOk=false,nData=0;
 async function connMachine(){const k='mach';try{
-  const{dev,gatt}=await pick(k,[0x1826]);const srv=await tmo(gatt.getPrimaryService(0x1826),8000,'Service FTMS');
-  const data=await srv.getCharacteristic(isV()?0x2ad2:0x2acd);
-  data.addEventListener('characteristicvaluechanged',ev=>isV()?parseBike(ev.target.value):parseTread(ev.target.value));await data.startNotifications();
-  say(k,'4/4 Prise de contrôle…');ctrl=await srv.getCharacteristic(0x2ad9);await ctrl.startNotifications();await cmd([0x00]);await cmd([0x07]);
-  dev.addEventListener('gattserverdisconnected',()=>{ctrl=null;delete seen.mach;say(k,'Déconnecté')});L.machName=dev.name;say(k,'Connecté, en attente des données… pédale un peu');
+  const{dev,gatt}=await pick(k,[0x1826],[0x1818,0x1816]);const srv=await tmo(gatt.getPrimaryService(0x1826),8000,'Service FTMS');
+  try{const data=await srv.getCharacteristic(isV()?0x2ad2:0x2acd);
+    data.addEventListener('characteristicvaluechanged',ev=>{nData++;isV()?parseBike(ev.target.value):parseTread(ev.target.value)});await data.startNotifications()}catch(e){say(k,'Données FTMS indisponibles ('+e.message+'), on continue…')}
+  if(isV())try{const cp=await(await gatt.getPrimaryService(0x1818)).getCharacteristic(0x2a63);
+    cp.addEventListener('characteristicvaluechanged',ev=>{nData++;L.pht=ev.target.value.getInt16(2,true);mark('pht');mark('mach')});await cp.startNotifications()}catch(e){}
+  say(k,'4/4 Prise de contrôle…');ctrl=await srv.getCharacteristic(0x2ad9);
+  ctrl.addEventListener('characteristicvaluechanged',ev=>{const v=ev.target.value;if(v.getUint8(0)===0x80){const op=v.getUint8(1),res=v.getUint8(2);
+    if(op===0x00){ctrlOk=res===1;say(k,res===1?'Pilotage accepté ✓ · pédale pour voir la vitesse':'Le home trainer refuse le pilotage (code '+res+') : ferme les autres applis')}
+    else if(res!==1)log('Commande refusée par le home trainer (code '+res+')')}});
+  await ctrl.startNotifications();await cmd([0x00]);await cmd([0x07]);
+  dev.addEventListener('gattserverdisconnected',()=>{ctrl=null;ctrlOk=false;delete seen.mach;say(k,'Déconnecté')});L.machName=dev.name;
+  setTimeout(()=>{if(!ctrlOk&&!fresh('mach'))say(k,'Connecté mais aucune réponse ('+nData+' trames reçues) · pédale fort 5 s puis appuie sur Reconnecter')},6000);
 }catch(e){fail(k,e)}}
 async function connCps(){const k='pv';try{
   const{gatt}=await pick(k,[0x1818]);const ch=await(await tmo(gatt.getPrimaryService(0x1818),8000,'Service puissance')).getCharacteristic(0x2a63);
@@ -286,10 +295,10 @@ const ROWS={velo:[['mach','Home trainer (pilotage)','Elite Suito-T · protocole 
  tapis:[['mach','Tapis de course (pilotage)','Vitesse et inclinaison · protocole FTMS',connMachine,()=>L.v!=null?L.v.toFixed(1)+' km/h':'',1],
   ['hr','Ceinture cardio','Bluetooth · optionnelle mais recommandée',connHr,()=>L.hr?L.hr+' bpm':'',0]]};
 function renderChk(){const rows=ROWS[S.mach||'velo'];
-  $('chk').innerHTML=rows.map(([k,n,d,fn,v,req])=>`<div class="ci"><i class="dot ${fresh(k)?'ok':''}"></i><div><strong>${n}</strong>${req?' <span class="note">· obligatoire</span>':''}<small>${fresh(k)?'Données reçues ✓':esc(MSG[k]||d)}</small></div><span class="val">${fresh(k)?v():''}</span>${fn?`<button class="b s" data-c="${k}" ${!BLE&&!demo?'disabled':''}>${fresh(k)?'Reconnecter':'Connecter'}</button>`:'<span></span>'}</div>`).join('');
+  $('chk').innerHTML=rows.map(([k,n,d,fn,v,req])=>`<div class="ci"><i class="dot ${fresh(k)||(k==='mach'&&ctrlOk)?'ok':''}"></i><div><strong>${n}</strong>${req?' <span class="note">· obligatoire</span>':''}<small>${fresh(k)?'Données reçues ✓':esc(MSG[k]||d)}</small></div><span class="val">${fresh(k)?v():''}</span>${fn?`<button class="b s" data-c="${k}" ${!BLE&&!demo?'disabled':''}>${fresh(k)?'Reconnecter':'Connecter'}</button>`:'<span></span>'}</div>`).join('');
   $('refWrap').classList.toggle('hide',!(isV()&&fresh('pv')&&fresh('pht')));$('demo').classList.toggle('p',demo);canNext()}
 $('chk').onclick=e=>{const k=e.target.dataset.c;if(k)ROWS[S.mach].find(r=>r[0]===k)[3]()};
-const machOk=()=>fresh('mach');
+const machOk=()=>fresh('mach')||ctrlOk;
 setInterval(()=>{if(demo&&!R.on)sim(null,null);if(S.step===1)renderChk()},1000);
 $('demo').onclick=()=>{demo=!demo;if(demo){sim(null,null)}else{for(const k in seen)delete seen[k]}renderChk()};
 $('pref').onchange=()=>{};
