@@ -83,7 +83,7 @@ td input,td select{width:100%;min-height:40px}
 </head>
 <body>
 <header>
-  <div class="logo"><b>RM</b>Pilote Séance <span style="font:500 12px Barlow;opacity:.6">v3</span></div>
+  <div class="logo"><b>RM</b>Pilote Séance <span style="font:500 12px Barlow;opacity:.6">v5</span></div>
   <nav class="steps" id="steps"></nav>
 </header>
 <main>
@@ -255,27 +255,38 @@ function log(t){$('log').insertAdjacentHTML('afterbegin','<div>'+mmss(R.el)+' ·
 async function cmd(bytes){if(!ctrl||demo)return;try{const b=new Uint8Array(bytes);await(ctrl.writeValueWithResponse?ctrl.writeValueWithResponse(b):ctrl.writeValue(b))}catch(e){log('Commande refusée : '+e.message)}}
 const MSG={};const say=(k,t)=>{MSG[k]=t;renderChk()};
 const tmo=(p,ms,what)=>Promise.race([p,new Promise((_,r)=>setTimeout(()=>r(new Error(what+' : pas de réponse après '+ms/1000+' s')),ms))]);
-async function pick(k,services,opt){say(k,'1/4 Ouverture de la liste Bluetooth…');
-  const dev=await navigator.bluetooth.requestDevice({filters:[{services}],optionalServices:opt||[]});
-  say(k,'2/4 « '+(dev.name||'appareil')+' » choisi, connexion…');
-  const gatt=await tmo(dev.gatt.connect(),12000,'Connexion');say(k,'3/4 Connecté, lecture des services…');return{dev,gatt}}
-function fail(k,e){const m=String(e&&e.message||e);
+const STG={};const stage=(k,n,t)=>{STG[k]=n;say(k,n+'/4 '+t)};
+async function pick(k,services,opt){stage(k,1,'Ouverture de la liste Bluetooth…');
+  const filters=[{services}];if(k==='mach'&&isV())filters.push({namePrefix:'SUITO'},{namePrefix:'Suito'},{namePrefix:'ELITE'},{namePrefix:'Elite'});
+  const dev=await navigator.bluetooth.requestDevice({filters,optionalServices:[...new Set([...(opt||[]),...services,0x1826])]});
+  if(k==='pv'&&/suito|elite/i.test(dev.name||'')){say(k,'Tu as choisi le home trainer (« '+dev.name+' ») : ici, choisis seulement le capteur des manivelles. Le Suito-T se connecte sur la 1re ligne.');throw new Error('__stop')}
+  stage(k,2,'« '+(dev.name||'appareil')+' » choisi, connexion…');
+  let gatt;for(let i=0;i<3;i++){try{if(dev.gatt.connected)dev.gatt.disconnect();await new Promise(r=>setTimeout(r,i?1500:300));gatt=await tmo(dev.gatt.connect(),12000,'Connexion');break}
+    catch(e){if(i===2)throw e;stage(k,2,'Nouvel essai de connexion ('+(i+2)+'/3)…')}}
+  stage(k,3,'Connecté, lecture des services…');return{dev,gatt}}
+const STEPN={1:'choix de l\'appareil',2:'connexion',3:'lecture des services',4:'prise de contrôle'};
+function fail(k,e){const m=String(e&&e.message||e),n=STG[k]||1;if(m==='__stop')return;
+  if(/cancel|annul/i.test(m)){say(k,'Sélection annulée');return}
   if(k==='pv'&&/^\d+$/.test(m)){say(k,'Échec (code '+m+') · le Suito-T apparaît aussi dans cette liste : ne le choisis pas ici, seulement les pédales ou la manivelle du vélo.');return}
-  say(k,'Échec : '+m+(/cancel|annul/i.test(m)?'':' · Vérifie qu\'aucune autre appli (Zwift, MyETapp, montre) n\'est connectée à cet appareil, puis réessaie.'))}
+  const tip=n<=2?' · Le '+(isV()?'home trainer':'tapis')+' refuse la connexion : il est sans doute déjà relié à autre chose. Dans Réglages iPhone › Bluetooth, s\'il apparaît dans « Mes appareils », touche ⓘ puis « Oublier cet appareil ». Éteins puis rallume le '+(isV()?'home trainer':'tapis')+' (débranche 10 s), puis réessaie.':' · Le '+(isV()?'home trainer':'tapis')+' est connecté mais refuse une étape : envoie-moi une capture.';
+  say(k,'Échec à l\'étape '+n+'/4 ('+STEPN[n]+') · code '+m+tip)}
 let ctrlOk=false,nData=0;
 async function connMachine(){const k='mach';try{
-  const{dev,gatt}=await pick(k,[0x1826],[0x1818,0x1816]);const srv=await tmo(gatt.getPrimaryService(0x1826),8000,'Service FTMS');
+  const{dev,gatt}=await pick(k,[0x1826],[0x1818,0x1816,0x180a]);L.machName=dev.name;let srv;try{srv=await tmo(gatt.getPrimaryService(0x1826),8000,'Service FTMS')}catch(e){throw new Error('le pilotage (FTMS) n\'est pas activé sur « '+(L.machName||'cet appareil')+' » · Mets à jour le firmware du Suito-T avec l\'appli MyETapp (Elite), ferme-la, puis réessaie')}
+  let notes=[];
   try{const data=await srv.getCharacteristic(isV()?0x2ad2:0x2acd);
-    data.addEventListener('characteristicvaluechanged',ev=>{nData++;isV()?parseBike(ev.target.value):parseTread(ev.target.value)});await data.startNotifications()}catch(e){say(k,'Données FTMS indisponibles ('+e.message+'), on continue…')}
+    data.addEventListener('characteristicvaluechanged',ev=>{nData++;isV()?parseBike(ev.target.value):parseTread(ev.target.value)});await data.startNotifications()}catch(e){notes.push('données '+e.message)}
   if(isV())try{const cp=await(await gatt.getPrimaryService(0x1818)).getCharacteristic(0x2a63);
     cp.addEventListener('characteristicvaluechanged',ev=>{nData++;L.pht=ev.target.value.getInt16(2,true);mark('pht');mark('mach')});await cp.startNotifications()}catch(e){}
-  say(k,'4/4 Prise de contrôle…');ctrl=await srv.getCharacteristic(0x2ad9);
-  ctrl.addEventListener('characteristicvaluechanged',ev=>{const v=ev.target.value;if(v.getUint8(0)===0x80){const op=v.getUint8(1),res=v.getUint8(2);
-    if(op===0x00){ctrlOk=res===1;say(k,res===1?'Pilotage accepté ✓ · pédale pour voir la vitesse':'Le home trainer refuse le pilotage (code '+res+') : ferme les autres applis')}
-    else if(res!==1)log('Commande refusée par le home trainer (code '+res+')')}});
-  await ctrl.startNotifications();await cmd([0x00]);await cmd([0x07]);
+  stage(k,4,'Prise de contrôle…');
+  try{ctrl=await srv.getCharacteristic(0x2ad9);
+    ctrl.addEventListener('characteristicvaluechanged',ev=>{const v=ev.target.value;if(v.getUint8(0)===0x80){const op=v.getUint8(1),res=v.getUint8(2);
+      if(op===0x00){ctrlOk=res===1;say(k,res===1?'Pilotage accepté ✓ · '+(isV()?'pédale':'lance la bande')+' pour voir la vitesse':'Pilotage refusé (code '+res+') : ferme les autres applis')}
+      else if(res!==1)log('Commande refusée par la machine (code '+res+')')}});
+    await ctrl.startNotifications();await cmd([0x00]);await cmd([0x07]);}
+  catch(e){ctrl=null;notes.push('pilotage '+e.message);say(k,'Connecté en lecture seule : la machine refuse le pilotage ('+e.message+'). Les données s\'afficheront, mais vitesse/pente seront à régler à la main.')}
   dev.addEventListener('gattserverdisconnected',()=>{ctrl=null;ctrlOk=false;delete seen.mach;say(k,'Déconnecté')});L.machName=dev.name;
-  setTimeout(()=>{if(!ctrlOk&&!fresh('mach'))say(k,'Connecté mais aucune réponse ('+nData+' trames reçues) · pédale fort 5 s puis appuie sur Reconnecter')},6000);
+  setTimeout(()=>{if(!ctrlOk&&!fresh('mach'))say(k,'Connecté mais aucune donnée ('+nData+' trames'+(notes.length?' · '+notes.join(' · '):'')+') · '+(isV()?'pédale fort 5 s':'lance la bande')+' puis appuie sur Reconnecter')},6000);
 }catch(e){fail(k,e)}}
 async function connCps(){const k='pv';try{
   const{gatt}=await pick(k,[0x1818]);const ch=await(await tmo(gatt.getPrimaryService(0x1818),8000,'Service puissance')).getCharacteristic(0x2a63);
@@ -290,7 +301,7 @@ async function connHr(){const k='hr';try{
 }catch(e){fail(k,e)}}
 const ROWS={velo:[['mach','Home trainer (pilotage)','Elite Suito-T · protocole FTMS',connMachine,()=>L.v!=null?L.v.toFixed(1)+' km/h':'',1],
   ['pht','Capteur de puissance du home trainer','Lu automatiquement via le home trainer',null,()=>L.pht!=null?L.pht+' W':'',0],
-  ['pv','Capteur de puissance du vélo','Pédales, manivelle ou moyeu · optionnel',connCps,()=>L.pv!=null?L.pv+' W':'',0],
+  ['pv','Capteur de puissance du vélo','Manivelles ou pédales · optionnel · à connecter APRÈS le home trainer, ne pas choisir « SUITO » dans la liste',connCps,()=>L.pv!=null?L.pv+' W':'',0],
   ['hr','Ceinture cardio','Bluetooth · optionnelle mais recommandée',connHr,()=>L.hr?L.hr+' bpm':'',0]],
  tapis:[['mach','Tapis de course (pilotage)','Vitesse et inclinaison · protocole FTMS',connMachine,()=>L.v!=null?L.v.toFixed(1)+' km/h':'',1],
   ['hr','Ceinture cardio','Bluetooth · optionnelle mais recommandée',connHr,()=>L.hr?L.hr+' bpm':'',0]]};
