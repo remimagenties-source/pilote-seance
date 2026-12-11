@@ -83,7 +83,7 @@ td input,td select{width:100%;min-height:40px}
 </head>
 <body>
 <header>
-  <div class="logo"><b>RM</b>Pilote Séance <span style="font:500 12px Barlow;opacity:.6">v5</span></div>
+  <div class="logo"><b>RM</b>Pilote Séance <span style="font:500 12px Barlow;opacity:.6">v6</span></div>
   <nav class="steps" id="steps"></nav>
 </header>
 <main>
@@ -257,18 +257,19 @@ const MSG={};const say=(k,t)=>{MSG[k]=t;renderChk()};
 const tmo=(p,ms,what)=>Promise.race([p,new Promise((_,r)=>setTimeout(()=>r(new Error(what+' : pas de réponse après '+ms/1000+' s')),ms))]);
 const STG={};const stage=(k,n,t)=>{STG[k]=n;say(k,n+'/4 '+t)};
 async function pick(k,services,opt){stage(k,1,'Ouverture de la liste Bluetooth…');
-  const filters=[{services}];if(k==='mach'&&isV())filters.push({namePrefix:'SUITO'},{namePrefix:'Suito'},{namePrefix:'ELITE'},{namePrefix:'Elite'});
-  const dev=await navigator.bluetooth.requestDevice({filters,optionalServices:[...new Set([...(opt||[]),...services,0x1826])]});
+  const optional=[...new Set([...(opt||[]),...services,0x1826,0x1818])];
+  const dev=k==='mach'?await navigator.bluetooth.requestDevice({acceptAllDevices:true,optionalServices:optional})
+    :await navigator.bluetooth.requestDevice({filters:[{services}],optionalServices:optional});
   if(k==='pv'&&/suito|elite/i.test(dev.name||'')){say(k,'Tu as choisi le home trainer (« '+dev.name+' ») : ici, choisis seulement le capteur des manivelles. Le Suito-T se connecte sur la 1re ligne.');throw new Error('__stop')}
   stage(k,2,'« '+(dev.name||'appareil')+' » choisi, connexion…');
   let gatt;for(let i=0;i<3;i++){try{if(dev.gatt.connected)dev.gatt.disconnect();await new Promise(r=>setTimeout(r,i?1500:300));gatt=await tmo(dev.gatt.connect(),12000,'Connexion');break}
     catch(e){if(i===2)throw e;stage(k,2,'Nouvel essai de connexion ('+(i+2)+'/3)…')}}
   stage(k,3,'Connecté, lecture des services…');return{dev,gatt}}
 const STEPN={1:'choix de l\'appareil',2:'connexion',3:'lecture des services',4:'prise de contrôle'};
-function fail(k,e){const m=String(e&&e.message||e),n=STG[k]||1;if(m==='__stop')return;
+function fail(k,e){const m=String(e&&e.message||e)+(e&&e.name&&e.name!=='Error'?' ['+e.name+']':''),n=STG[k]||1;if(m==='__stop')return;
   if(/cancel|annul/i.test(m)){say(k,'Sélection annulée');return}
   if(k==='pv'&&/^\d+$/.test(m)){say(k,'Échec (code '+m+') · le Suito-T apparaît aussi dans cette liste : ne le choisis pas ici, seulement les pédales ou la manivelle du vélo.');return}
-  const tip=n<=2?' · Le '+(isV()?'home trainer':'tapis')+' refuse la connexion : il est sans doute déjà relié à autre chose. Dans Réglages iPhone › Bluetooth, s\'il apparaît dans « Mes appareils », touche ⓘ puis « Oublier cet appareil ». Éteins puis rallume le '+(isV()?'home trainer':'tapis')+' (débranche 10 s), puis réessaie.':' · Le '+(isV()?'home trainer':'tapis')+' est connecté mais refuse une étape : envoie-moi une capture.';
+  const tip=n===1?' · La liste Bluetooth a renvoyé une erreur. Ferme Bluefy complètement (balaie-le vers le haut), rouvre-le et réessaie. Envoie une capture à Claude si ça recommence.':n===2?' · Le '+(isV()?'home trainer':'tapis')+' refuse la connexion : il est sans doute déjà relié à autre chose. Dans Réglages iPhone › Bluetooth, s\'il apparaît dans « Mes appareils », touche ⓘ puis « Oublier cet appareil ». Éteins puis rallume le '+(isV()?'home trainer':'tapis')+' (débranche 10 s), puis réessaie.':' · Le '+(isV()?'home trainer':'tapis')+' est connecté mais refuse une étape : envoie-moi une capture.';
   say(k,'Échec à l\'étape '+n+'/4 ('+STEPN[n]+') · code '+m+tip)}
 let ctrlOk=false,nData=0;
 async function connMachine(){const k='mach';try{
@@ -299,7 +300,7 @@ async function connHr(){const k='hr';try{
   ch.addEventListener('characteristicvaluechanged',ev=>{const d=ev.target.value;L.hr=(d.getUint8(0)&1)?d.getUint16(1,true):d.getUint8(1);mark('hr')});
   await ch.startNotifications();say(k,'Connectée, en attente du pouls… (ceinture humidifiée ?)');
 }catch(e){fail(k,e)}}
-const ROWS={velo:[['mach','Home trainer (pilotage)','Elite Suito-T · protocole FTMS',connMachine,()=>L.v!=null?L.v.toFixed(1)+' km/h':'',1],
+const ROWS={velo:[['mach','Home trainer (pilotage)','Elite Suito-T · dans la liste, choisis « SUITO… »',connMachine,()=>L.v!=null?L.v.toFixed(1)+' km/h':'',1],
   ['pht','Capteur de puissance du home trainer','Lu automatiquement via le home trainer',null,()=>L.pht!=null?L.pht+' W':'',0],
   ['pv','Capteur de puissance du vélo','Manivelles ou pédales · optionnel · à connecter APRÈS le home trainer, ne pas choisir « SUITO » dans la liste',connCps,()=>L.pv!=null?L.pv+' W':'',0],
   ['hr','Ceinture cardio','Bluetooth · optionnelle mais recommandée',connHr,()=>L.hr?L.hr+' bpm':'',0]],
