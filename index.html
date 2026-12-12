@@ -83,7 +83,7 @@ td input,td select{width:100%;min-height:40px}
 </head>
 <body>
 <header>
-  <div class="logo"><b>RM</b>Pilote Séance <span style="font:500 12px Barlow;opacity:.6">v7</span></div>
+  <div class="logo"><b>RM</b>Pilote Séance <span style="font:500 12px Barlow;opacity:.6">v8</span></div>
   <nav class="steps" id="steps"></nav>
 </header>
 <main>
@@ -290,7 +290,7 @@ async function connMachine(){const k='mach';try{
     ctrl.addEventListener('characteristicvaluechanged',ev=>{const v=ev.target.value;if(v.getUint8(0)===0x80){const op=v.getUint8(1),res=v.getUint8(2);
       if(op===0x00){ctrlOk=res===1;say(k,res===1?'Pilotage accepté ✓ · '+(isV()?'pédale':'lance la bande')+' pour voir la vitesse':'Pilotage refusé (code '+res+') : ferme les autres applis')}
       else if(res!==1)log('Commande refusée par la machine (code '+res+')')}});
-    await ctrl.startNotifications();await cmd([0x00]);await cmd([0x07]);}
+    await ctrl.startNotifications();await cmd([0x00]);if(isV())await cmd([0x07]);}
   catch(e){ctrl=null;notes.push('pilotage '+e.message);say(k,'Connecté en lecture seule : la machine refuse le pilotage ('+e.message+'). Les données s\'afficheront, mais vitesse/pente seront à régler à la main.')}
   dev.addEventListener('gattserverdisconnected',()=>{ctrl=null;ctrlOk=false;delete seen.mach;say(k,'Déconnecté')});L.machName=dev.name;
   setTimeout(()=>{if(!ctrlOk&&!fresh('mach'))say(k,'Connecté mais aucune donnée ('+nData+' trames'+(notes.length?' · '+notes.join(' · '):'')+') · '+(isV()?'pédale fort 5 s':'lance la bande')+' puis appuie sur Reconnecter')},6000);
@@ -381,7 +381,7 @@ function prepRun(){$('rTitle').textContent=S.test.nom;$('rAth').textContent=($('
   $('lP').textContent=isV()?'Puissance':'Vitesse';$('uP').textContent=UNIT();$('l1').textContent=isV()?'puissance':'vitesse';
   $('lC').textContent=isV()?'Cadence':'Pente';$('uC').textContent=isV()?'rpm':'%';$('bMin').textContent=isV()?'−10 W':'−0,5 km/h';$('bPlus').textContent=isV()?'+10 W':'+0,5 km/h';
   $('ch3').classList.toggle('hide',S.gas==='none');$('impRow').classList.toggle('hide',S.gas!=='import');drawAll()}
-function start(){Object.assign(R,{on:true,pause:false,el:0,off:0,sent:'',rows:[],mk:[]});R.last=performance.now();R.tm=setInterval(tick,250);btns(true);log('Départ : '+S.test.nom);navigator.wakeLock?.request('screen').catch(()=>{})}
+function start(){if(!isV()&&!demo){cmd([0x00]).then(()=>cmd([0x07]));log('Tapis : démarrage de la bande')}Object.assign(R,{on:true,pause:false,el:0,off:0,sent:'',rows:[],mk:[]});R.last=performance.now();R.tm=setInterval(tick,250);btns(true);log('Départ : '+S.test.nom);navigator.wakeLock?.request('screen').catch(()=>{})}
 function tick(){const now=performance.now(),dt=(now-R.last)/1000;R.last=now;if(R.pause)return;
   const sec=Math.floor(R.el);R.el+=dt;const s=at(S.test,R.el);if(!s){stop('Test terminé');return}
   let tg=s.e.m==='libre'?null:stepVal(s.e,s.t);if(tg!=null&&s.e.m!=='pente')tg=isV()?Math.max(0,Math.round(tg+R.off)):Math.max(0,+(tg+R.off).toFixed(1));
