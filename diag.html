@@ -15,20 +15,21 @@ button.p{background:#1f4d3a;color:#fff}
 </style>
 </head>
 <body>
-<h1>Diagnostic Bluetooth · Suito-T</h1>
-<p>Pédale 10 s pour réveiller le Suito-T, puis essaie les boutons 1 à 5 dans l'ordre. Après chaque essai, appuie sur « Déconnecter ». À la fin, « Copier le journal » et colle-le à Claude (ou fais une capture).</p>
+<h1>Diagnostic Bluetooth · tapis / home trainer</h1>
+<p>Allume la machine (tapis : clé de sécurité en place), puis essaie les boutons 1 à 5 dans l'ordre. Après chaque essai, appuie sur « Déconnecter ». À la fin, « Copier le journal » et colle-le à Claude (ou fais une capture).</p>
 <div class="g">
   <button data-t="1">1 · Liste complète, sans filtre</button>
   <button data-t="2">2 · Filtre pilotage (nom « fitness_machine »)</button>
   <button data-t="3">3 · Filtre pilotage (numéro 0x1826)</button>
-  <button data-t="4">4 · Filtre capteur de puissance</button>
-  <button data-t="5">5 · Filtre par nom « SUITO »</button>
+  <button data-t="4">4 · Filtre par nom « SW » (tapis)</button>
+  <button data-t="5">5 · Filtre par nom « SUITO » (home trainer)</button>
 </div>
 <div class="row">
   <button id="disc">Déconnecter</button>
   <button id="known">Appareils déjà autorisés</button>
   <button id="copy" class="p">Copier le journal</button>
   <button id="clear">Effacer</button>
+  <button id="spd">Tapis : consigne 4 km/h (bande déjà en marche, sois prudent)</button>
 </div>
 <div id="log"></div>
 <script>
@@ -46,7 +47,7 @@ const OPTS={
  1:{acceptAllDevices:true,optionalServices:OPT},
  2:{filters:[{services:['fitness_machine']}],optionalServices:['cycling_power']},
  3:{filters:[{services:[0x1826]}],optionalServices:[0x1818]},
- 4:{filters:[{services:['cycling_power']}],optionalServices:['fitness_machine']},
+ 4:{filters:[{namePrefix:'SW'}],optionalServices:OPT},
  5:{filters:[{namePrefix:'SUITO'}],optionalServices:OPT}};
 async function run(n){
   log('──── Essai '+n+' : '+JSON.stringify(OPTS[n]));
@@ -64,12 +65,12 @@ async function run(n){
     if(srv){
       try{const cs=await srv.getCharacteristics();log('✓ Caractéristiques FTMS : '+cs.map(c=>{const p=c.properties;return c.uuid.slice(4,8)+'['+['read','write','notify','indicate'].filter(x=>p[x]).join('/')+']'}).join(', '))}catch(e){log('✗ caractéristiques : '+err(e))}
       let nb=0;
-      try{const d=await srv.getCharacteristic(0x2ad2);d.addEventListener('characteristicvaluechanged',ev=>{nb++;if(nb<=3)log('  données vélo : '+hex(ev.target.value))});await d.startNotifications();log('✓ Abonné aux données vélo (2ad2)')}catch(e){log('✗ données vélo 2ad2 : '+err(e))}
+      for(const[u,lab]of[[0x2ad2,'vélo'],[0x2acd,'tapis']]){try{const d=await srv.getCharacteristic(u);d.addEventListener('characteristicvaluechanged',ev=>{nb++;const v=ev.target.value;if(nb<=3)log('  données '+lab+' : '+hex(v)+((v.getUint16(0,true)&1)?'':'  → vitesse '+(v.getUint16(2,true)/100).toFixed(1)+' km/h'))});await d.startNotifications();log('✓ Abonné aux données '+lab+' ('+u.toString(16)+')')}catch(e){log('· données '+lab+' ('+u.toString(16)+') : '+err(e))}}
       try{const cp=await srv.getCharacteristic(0x2ad9);cp.addEventListener('characteristicvaluechanged',ev=>log('  réponse pilotage : '+hex(ev.target.value)+(ev.target.value.getUint8(2)===1?'  → ACCEPTÉ ✓':'  → refusé')));
         await cp.startNotifications();log('✓ Abonné au point de contrôle (2ad9)');
         const w=b=>cp.writeValueWithResponse?cp.writeValueWithResponse(new Uint8Array(b)):cp.writeValue(new Uint8Array(b));
-        await w([0x00]);log('→ Demande de contrôle envoyée');await new Promise(r=>setTimeout(r,800));
-        await w([0x05,100,0]);log('→ Consigne 100 W envoyée (pédale : la résistance doit changer)')}catch(e){log('✗ point de contrôle 2ad9 : '+err(e))}
+        window.__w=w;await w([0x00]);log('→ Demande de contrôle envoyée');await new Promise(r=>setTimeout(r,800));
+        if(/suito|elite/i.test(dev.name||'')){await w([0x05,100,0]);log('→ Consigne 100 W envoyée (pédale : la résistance doit changer)')}}catch(e){log('✗ point de contrôle 2ad9 : '+err(e))}
       setTimeout(()=>log('Bilan 5 s : '+nb+' trames de données reçues'),5000);
     }
     try{const ps=await gatt.getPrimaryService('cycling_power');const m=await ps.getCharacteristic(0x2a63);let k=0;m.addEventListener('characteristicvaluechanged',ev=>{if(k++<2)log('  puissance (2a63) : '+ev.target.value.getInt16(2,true)+' W')});await m.startNotifications();log('✓ Abonné à la puissance (2a63)')}catch(e){log('· puissance 2a63 : '+err(e))}
@@ -80,6 +81,7 @@ document.getElementById('disc').onclick=()=>{try{if(dev&&dev.gatt.connected){dev
 document.getElementById('known').onclick=async()=>{try{const d=await navigator.bluetooth.getDevices();log('Appareils autorisés : '+(d.map(x=>x.name+' ('+x.id+')').join(', ')||'aucun'))}catch(e){log('getDevices : '+err(e))}};
 document.getElementById('copy').onclick=async()=>{try{await navigator.clipboard.writeText(out.textContent);log('(journal copié)')}catch(e){const r=document.createRange();r.selectNodeContents(out);const s=getSelection();s.removeAllRanges();s.addRange(r);log('(sélectionne le texte et copie-le à la main)')}};
 document.getElementById('clear').onclick=()=>out.textContent='';
+document.getElementById('spd').onclick=async()=>{if(!window.__w){log('Connecte d\'abord le tapis');return}try{await window.__w([0x07]);await window.__w([0x02,400&255,400>>8]);log('→ Démarrage + consigne 4,0 km/h envoyés')}catch(e){log('✗ consigne vitesse : '+err(e))}};
 }
 </script>
 </body>
