@@ -1,0 +1,86 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Diagnostic Bluetooth</title>
+<style>
+body{margin:0;font:16px/1.45 -apple-system,system-ui,sans-serif;background:#fff;color:#1f4d3a;padding:16px}
+h1{font-size:24px;margin:0 0 4px}p{margin:0 0 12px;color:#5d6b63}
+.g{display:grid;gap:8px;margin:12px 0}
+button{min-height:48px;border-radius:12px;border:1.5px solid #1f4d3a;background:#fff;color:#1f4d3a;font:600 16px system-ui;padding:0 14px;text-align:left}
+button.p{background:#1f4d3a;color:#fff}
+#log{background:#f4f1ea;border-radius:12px;padding:10px;font:13px/1.4 ui-monospace,Menlo,monospace;white-space:pre-wrap;word-break:break-word;min-height:200px}
+.row{display:flex;gap:8px;flex-wrap:wrap;margin:8px 0}
+</style>
+</head>
+<body>
+<h1>Diagnostic Bluetooth · Suito-T</h1>
+<p>Pédale 10 s pour réveiller le Suito-T, puis essaie les boutons 1 à 5 dans l'ordre. Après chaque essai, appuie sur « Déconnecter ». À la fin, « Copier le journal » et colle-le à Claude (ou fais une capture).</p>
+<div class="g">
+  <button data-t="1">1 · Liste complète, sans filtre</button>
+  <button data-t="2">2 · Filtre pilotage (nom « fitness_machine »)</button>
+  <button data-t="3">3 · Filtre pilotage (numéro 0x1826)</button>
+  <button data-t="4">4 · Filtre capteur de puissance</button>
+  <button data-t="5">5 · Filtre par nom « SUITO »</button>
+</div>
+<div class="row">
+  <button id="disc">Déconnecter</button>
+  <button id="known">Appareils déjà autorisés</button>
+  <button id="copy" class="p">Copier le journal</button>
+  <button id="clear">Effacer</button>
+</div>
+<div id="log"></div>
+<script>
+{
+const out=document.getElementById('log');let dev=null;const t0=Date.now();
+const log=(...a)=>{out.textContent+=((Date.now()-t0)/1000).toFixed(1)+'s  '+a.join(' ')+'\n';out.scrollTop=1e9};
+const err=e=>{try{return `[${e&&e.name}] ${e&&e.message} · code=${e&&e.code} · str=${String(e)} · json=${JSON.stringify(e)}`}catch(x){return String(e)}};
+const tmo=(p,ms,w)=>Promise.race([p,new Promise((_,r)=>setTimeout(()=>r(new Error(w+' : délai dépassé '+ms/1000+' s')),ms))]);
+const hex=v=>Array.from(new Uint8Array(v.buffer)).map(b=>b.toString(16).padStart(2,'0')).join(' ');
+log('Navigateur : '+navigator.userAgent);
+log('navigator.bluetooth : '+(navigator.bluetooth?'présent':'ABSENT'));
+if(navigator.bluetooth&&navigator.bluetooth.getAvailability)navigator.bluetooth.getAvailability().then(a=>log('Bluetooth disponible : '+a)).catch(e=>log('getAvailability : '+err(e)));
+const OPT=['fitness_machine','cycling_power','device_information','00001826-0000-1000-8000-00805f9b34fb'];
+const OPTS={
+ 1:{acceptAllDevices:true,optionalServices:OPT},
+ 2:{filters:[{services:['fitness_machine']}],optionalServices:['cycling_power']},
+ 3:{filters:[{services:[0x1826]}],optionalServices:[0x1818]},
+ 4:{filters:[{services:['cycling_power']}],optionalServices:['fitness_machine']},
+ 5:{filters:[{namePrefix:'SUITO'}],optionalServices:OPT}};
+async function run(n){
+  log('──── Essai '+n+' : '+JSON.stringify(OPTS[n]));
+  let step='requestDevice';
+  try{
+    dev=await navigator.bluetooth.requestDevice(OPTS[n]);
+    log('✓ Appareil choisi : nom="'+dev.name+'" id='+dev.id);
+    dev.addEventListener('gattserverdisconnected',()=>log('⚠ Déconnecté par l\'appareil'));
+    step='gatt.connect';log('… connexion');
+    const gatt=await tmo(dev.gatt.connect(),15000,'connect');log('✓ Connecté (gatt.connected='+gatt.connected+')');
+    step='getPrimaryServices';
+    try{const ss=await tmo(gatt.getPrimaryServices(),10000,'services');log('✓ Services accessibles : '+ss.map(s=>s.uuid.slice(4,8)).join(', '))}catch(e){log('✗ getPrimaryServices : '+err(e))}
+    step='FTMS';
+    let srv;try{srv=await tmo(gatt.getPrimaryService('fitness_machine'),8000,'FTMS');log('✓ Service FTMS (pilotage) trouvé')}catch(e){log('✗ Service FTMS : '+err(e))}
+    if(srv){
+      try{const cs=await srv.getCharacteristics();log('✓ Caractéristiques FTMS : '+cs.map(c=>{const p=c.properties;return c.uuid.slice(4,8)+'['+['read','write','notify','indicate'].filter(x=>p[x]).join('/')+']'}).join(', '))}catch(e){log('✗ caractéristiques : '+err(e))}
+      let nb=0;
+      try{const d=await srv.getCharacteristic(0x2ad2);d.addEventListener('characteristicvaluechanged',ev=>{nb++;if(nb<=3)log('  données vélo : '+hex(ev.target.value))});await d.startNotifications();log('✓ Abonné aux données vélo (2ad2)')}catch(e){log('✗ données vélo 2ad2 : '+err(e))}
+      try{const cp=await srv.getCharacteristic(0x2ad9);cp.addEventListener('characteristicvaluechanged',ev=>log('  réponse pilotage : '+hex(ev.target.value)+(ev.target.value.getUint8(2)===1?'  → ACCEPTÉ ✓':'  → refusé')));
+        await cp.startNotifications();log('✓ Abonné au point de contrôle (2ad9)');
+        const w=b=>cp.writeValueWithResponse?cp.writeValueWithResponse(new Uint8Array(b)):cp.writeValue(new Uint8Array(b));
+        await w([0x00]);log('→ Demande de contrôle envoyée');await new Promise(r=>setTimeout(r,800));
+        await w([0x05,100,0]);log('→ Consigne 100 W envoyée (pédale : la résistance doit changer)')}catch(e){log('✗ point de contrôle 2ad9 : '+err(e))}
+      setTimeout(()=>log('Bilan 5 s : '+nb+' trames de données reçues'),5000);
+    }
+    try{const ps=await gatt.getPrimaryService('cycling_power');const m=await ps.getCharacteristic(0x2a63);let k=0;m.addEventListener('characteristicvaluechanged',ev=>{if(k++<2)log('  puissance (2a63) : '+ev.target.value.getInt16(2,true)+' W')});await m.startNotifications();log('✓ Abonné à la puissance (2a63)')}catch(e){log('· puissance 2a63 : '+err(e))}
+  }catch(e){log('✗ ÉCHEC à l\'étape '+step+' : '+err(e))}
+}
+document.querySelectorAll('[data-t]').forEach(b=>b.onclick=()=>run(+b.dataset.t));
+document.getElementById('disc').onclick=()=>{try{if(dev&&dev.gatt.connected){dev.gatt.disconnect();log('Déconnecté')}else log('Rien de connecté')}catch(e){log('disconnect : '+err(e))}};
+document.getElementById('known').onclick=async()=>{try{const d=await navigator.bluetooth.getDevices();log('Appareils autorisés : '+(d.map(x=>x.name+' ('+x.id+')').join(', ')||'aucun'))}catch(e){log('getDevices : '+err(e))}};
+document.getElementById('copy').onclick=async()=>{try{await navigator.clipboard.writeText(out.textContent);log('(journal copié)')}catch(e){const r=document.createRange();r.selectNodeContents(out);const s=getSelection();s.removeAllRanges();s.addRange(r);log('(sélectionne le texte et copie-le à la main)')}};
+document.getElementById('clear').onclick=()=>out.textContent='';
+}
+</script>
+</body>
+</html>
