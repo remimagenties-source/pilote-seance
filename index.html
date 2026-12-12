@@ -83,7 +83,7 @@ td input,td select{width:100%;min-height:40px}
 </head>
 <body>
 <header>
-  <div class="logo"><b>RM</b>Pilote Séance <span style="font:500 12px Barlow;opacity:.6">v6</span></div>
+  <div class="logo"><b>RM</b>Pilote Séance <span style="font:500 12px Barlow;opacity:.6">v7</span></div>
   <nav class="steps" id="steps"></nav>
 </header>
 <main>
@@ -255,11 +255,17 @@ function log(t){$('log').insertAdjacentHTML('afterbegin','<div>'+mmss(R.el)+' ·
 async function cmd(bytes){if(!ctrl||demo)return;try{const b=new Uint8Array(bytes);await(ctrl.writeValueWithResponse?ctrl.writeValueWithResponse(b):ctrl.writeValue(b))}catch(e){log('Commande refusée : '+e.message)}}
 const MSG={};const say=(k,t)=>{MSG[k]=t;renderChk()};
 const tmo=(p,ms,what)=>Promise.race([p,new Promise((_,r)=>setTimeout(()=>r(new Error(what+' : pas de réponse après '+ms/1000+' s')),ms))]);
+const FU=n=>typeof n==='string'?n:'0000'+n.toString(16).padStart(4,'0')+'-0000-1000-8000-00805f9b34fb';
+const same=(u,n)=>{u=String(u).toLowerCase();const h=n.toString(16).padStart(4,'0');return u===h||u==='0x'+h||u.replace(/-/g,'')===FU(n).replace(/-/g,'')};
+async function svc(g,n){for(const f of[FU(n),n,n.toString(16).padStart(4,'0')]){try{return await g.getPrimaryService(f)}catch(e){}}
+  const all=await g.getPrimaryServices();const s=all.find(x=>same(x.uuid,n));if(s)return s;throw new Error('service '+n.toString(16)+' introuvable')}
+async function chr(sv,n){for(const f of[FU(n),n,n.toString(16).padStart(4,'0')]){try{return await sv.getCharacteristic(f)}catch(e){}}
+  const all=await sv.getCharacteristics();const c=all.find(x=>same(x.uuid,n));if(c)return c;throw new Error('caractéristique '+n.toString(16)+' introuvable')}
 const STG={};const stage=(k,n,t)=>{STG[k]=n;say(k,n+'/4 '+t)};
 async function pick(k,services,opt){stage(k,1,'Ouverture de la liste Bluetooth…');
-  const optional=[...new Set([...(opt||[]),...services,0x1826,0x1818])];
+  const optional=[...new Set([...(opt||[]),...services,0x1826,0x1818].map(FU))];
   const dev=k==='mach'?await navigator.bluetooth.requestDevice({acceptAllDevices:true,optionalServices:optional})
-    :await navigator.bluetooth.requestDevice({filters:[{services}],optionalServices:optional});
+    :await navigator.bluetooth.requestDevice({filters:[{services:services.map(FU)}],optionalServices:optional});
   if(k==='pv'&&/suito|elite/i.test(dev.name||'')){say(k,'Tu as choisi le home trainer (« '+dev.name+' ») : ici, choisis seulement le capteur des manivelles. Le Suito-T se connecte sur la 1re ligne.');throw new Error('__stop')}
   stage(k,2,'« '+(dev.name||'appareil')+' » choisi, connexion…');
   let gatt;for(let i=0;i<3;i++){try{if(dev.gatt.connected)dev.gatt.disconnect();await new Promise(r=>setTimeout(r,i?1500:300));gatt=await tmo(dev.gatt.connect(),12000,'Connexion');break}
@@ -273,14 +279,14 @@ function fail(k,e){const m=String(e&&e.message||e)+(e&&e.name&&e.name!=='Error'?
   say(k,'Échec à l\'étape '+n+'/4 ('+STEPN[n]+') · code '+m+tip)}
 let ctrlOk=false,nData=0;
 async function connMachine(){const k='mach';try{
-  const{dev,gatt}=await pick(k,[0x1826],[0x1818,0x1816,0x180a]);L.machName=dev.name;let srv;try{srv=await tmo(gatt.getPrimaryService(0x1826),8000,'Service FTMS')}catch(e){throw new Error('le pilotage (FTMS) n\'est pas activé sur « '+(L.machName||'cet appareil')+' » · Mets à jour le firmware du Suito-T avec l\'appli MyETapp (Elite), ferme-la, puis réessaie')}
+  const{dev,gatt}=await pick(k,[0x1826],[0x1818,0x1816,0x180a]);L.machName=dev.name;let srv;try{srv=await tmo(svc(gatt,0x1826),10000,'Service FTMS')}catch(e){throw new Error('le pilotage (FTMS) est introuvable sur « '+(L.machName||'cet appareil')+' » ('+e.message+')')}
   let notes=[];
-  try{const data=await srv.getCharacteristic(isV()?0x2ad2:0x2acd);
+  try{const data=await chr(srv,isV()?0x2ad2:0x2acd);
     data.addEventListener('characteristicvaluechanged',ev=>{nData++;isV()?parseBike(ev.target.value):parseTread(ev.target.value)});await data.startNotifications()}catch(e){notes.push('données '+e.message)}
-  if(isV())try{const cp=await(await gatt.getPrimaryService(0x1818)).getCharacteristic(0x2a63);
+  if(isV())try{const cp=await chr(await svc(gatt,0x1818),0x2a63);
     cp.addEventListener('characteristicvaluechanged',ev=>{nData++;L.pht=ev.target.value.getInt16(2,true);mark('pht');mark('mach')});await cp.startNotifications()}catch(e){}
   stage(k,4,'Prise de contrôle…');
-  try{ctrl=await srv.getCharacteristic(0x2ad9);
+  try{ctrl=await chr(srv,0x2ad9);
     ctrl.addEventListener('characteristicvaluechanged',ev=>{const v=ev.target.value;if(v.getUint8(0)===0x80){const op=v.getUint8(1),res=v.getUint8(2);
       if(op===0x00){ctrlOk=res===1;say(k,res===1?'Pilotage accepté ✓ · '+(isV()?'pédale':'lance la bande')+' pour voir la vitesse':'Pilotage refusé (code '+res+') : ferme les autres applis')}
       else if(res!==1)log('Commande refusée par la machine (code '+res+')')}});
@@ -290,7 +296,7 @@ async function connMachine(){const k='mach';try{
   setTimeout(()=>{if(!ctrlOk&&!fresh('mach'))say(k,'Connecté mais aucune donnée ('+nData+' trames'+(notes.length?' · '+notes.join(' · '):'')+') · '+(isV()?'pédale fort 5 s':'lance la bande')+' puis appuie sur Reconnecter')},6000);
 }catch(e){fail(k,e)}}
 async function connCps(){const k='pv';try{
-  const{gatt}=await pick(k,[0x1818]);const ch=await(await tmo(gatt.getPrimaryService(0x1818),8000,'Service puissance')).getCharacteristic(0x2a63);
+  const{gatt}=await pick(k,[0x1818]);const ch=await chr(await tmo(svc(gatt,0x1818),10000,'Service puissance'),0x2a63);
   ch.addEventListener('characteristicvaluechanged',ev=>{const d=ev.target.value,f=d.getUint16(0,true);let o=4;L.pv=d.getInt16(2,true);mark('pv');
     if(f&1)o+=1;if(f&4)o+=2;if(f&16)o+=6;if(f&32){const c=d.getUint16(o,true),t=d.getUint16(o+2,true);if(crank&&t!==crank.t){L.cadv=Math.round(((c-crank.c+65536)%65536)/(((t-crank.t+65536)%65536)/1024)*60)}crank={c,t}}});
   await ch.startNotifications();say(k,'Connecté, pédale pour réveiller le capteur…');
