@@ -15,7 +15,7 @@ button.p{background:#1f4d3a;color:#fff}
 </style>
 </head>
 <body>
-<h1>Diagnostic Bluetooth · tapis / home trainer</h1>
+<h1>Diagnostic Bluetooth · v3</h1>
 <p>Allume la machine (tapis : clé de sécurité en place), puis essaie les boutons 1 à 5 dans l'ordre. Après chaque essai, appuie sur « Déconnecter ». À la fin, « Copier le journal » et colle-le à Claude (ou fais une capture).</p>
 <div class="g">
   <button data-t="1" class="p">1 · Liste complète, sans filtre (v2)</button>
@@ -23,6 +23,7 @@ button.p{background:#1f4d3a;color:#fff}
   <button data-t="3">3 · Filtre pilotage (numéro 0x1826)</button>
   <button data-t="4">4 · Filtre par nom « SW » (tapis)</button>
   <button data-t="5">5 · Filtre par nom « SUITO » (home trainer)</button>
+  <button id="explore" class="p">6 · Explorer un appareil inconnu (ZoneX) · 60 s</button>
 </div>
 <div class="row">
   <button id="disc">Déconnecter</button>
@@ -42,7 +43,7 @@ const hex=v=>Array.from(new Uint8Array(v.buffer)).map(b=>b.toString(16).padStart
 log('Navigateur : '+navigator.userAgent);
 log('navigator.bluetooth : '+(navigator.bluetooth?'présent':'ABSENT'));
 if(navigator.bluetooth&&navigator.bluetooth.getAvailability)navigator.bluetooth.getAvailability().then(a=>log('Bluetooth disponible : '+a)).catch(e=>log('getAvailability : '+err(e)));
- 
+
 const FU=n=>'0000'+n.toString(16).padStart(4,'0')+'-0000-1000-8000-00805f9b34fb';
 const same=(u,n)=>{u=String(u).toLowerCase();const h=n.toString(16).padStart(4,'0');return u===h||u==='0x'+h||u===FU(n)||u.replace(/-/g,'')===FU(n).replace(/-/g,'')};
 async function svc(g,n){for(const f of[FU(n),n,n.toString(16).padStart(4,'0')]){try{return await g.getPrimaryService(f)}catch(e){}}
@@ -84,6 +85,23 @@ async function run(n){
   }catch(e){log('✗ ÉCHEC à l\'étape '+step+' : '+err(e))}
 }
 document.querySelectorAll('[data-t]').forEach(b=>b.onclick=()=>run(+b.dataset.t));
+document.getElementById('explore').onclick=async()=>{
+  log('──── Exploration');let step='requestDevice';
+  try{
+    dev=await navigator.bluetooth.requestDevice({acceptAllDevices:true,optionalServices:OPT});
+    log('✓ Appareil : nom="'+dev.name+'" id='+dev.id);dev.addEventListener('gattserverdisconnected',()=>log('⚠ Déconnecté'));
+    step='connect';const g=await tmo(dev.gatt.connect(),15000,'connect');log('✓ Connecté');
+    step='services';const ss=await tmo(g.getPrimaryServices(),10000,'services');
+    const cnt={};
+    for(const sv of ss){log('SERVICE '+sv.uuid);let cs=[];try{cs=await sv.getCharacteristics()}catch(e){log('  ✗ caractéristiques : '+err(e));continue}
+      for(const c of cs){const p=c.properties,pr=['read','write','writeWithoutResponse','notify','indicate'].filter(x=>p[x]).join('/');
+        let rv='';if(p.read){try{const v=await c.readValue();rv='  valeur='+hex(v);try{const t=new TextDecoder().decode(v.buffer);if(/^[\x20-\x7e]{2,}$/.test(t))rv+=' «'+t+'»'}catch(_){}}catch(e){rv='  (lecture refusée)'}}
+        log('  CARAC '+c.uuid+' ['+pr+']'+rv);
+        if(p.notify||p.indicate){const id=c.uuid.slice(0,8);cnt[id]=0;c.addEventListener('characteristicvaluechanged',ev=>{cnt[id]++;if(cnt[id]<=6||cnt[id]%20===0)log('    ↳ '+id+' #'+cnt[id]+' : '+hex(ev.target.value))});
+          try{await c.startNotifications();log('    abonné')}catch(e){log('    ✗ abonnement : '+err(e))}}}}
+    log('… Respire dans le masque pendant 60 s (calme puis quelques respirations fortes)');
+    setTimeout(()=>log('Bilan 60 s : '+JSON.stringify(cnt)),60000);
+  }catch(e){log('✗ ÉCHEC ('+step+') : '+err(e))}};
 document.getElementById('disc').onclick=()=>{try{if(dev&&dev.gatt.connected){dev.gatt.disconnect();log('Déconnecté')}else log('Rien de connecté')}catch(e){log('disconnect : '+err(e))}};
 document.getElementById('known').onclick=async()=>{try{const d=await navigator.bluetooth.getDevices();log('Appareils autorisés : '+(d.map(x=>x.name+' ('+x.id+')').join(', ')||'aucun'))}catch(e){log('getDevices : '+err(e))}};
 document.getElementById('copy').onclick=async()=>{try{await navigator.clipboard.writeText(out.textContent);log('(journal copié)')}catch(e){const r=document.createRange();r.selectNodeContents(out);const s=getSelection();s.removeAllRanges();s.addRange(r);log('(sélectionne le texte et copie-le à la main)')}};
@@ -93,4 +111,3 @@ document.getElementById('spd').onclick=async()=>{if(!window.__w){log('Connecte d
 </script>
 </body>
 </html>
- 
