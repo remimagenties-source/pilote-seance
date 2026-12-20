@@ -83,7 +83,7 @@ td input,td select{width:100%;min-height:40px}
 </head>
 <body>
 <header>
-  <div class="logo"><b>RM</b>Pilote Séance <span style="font:500 12px Barlow;opacity:.6">v8</span></div>
+  <div class="logo"><b>RM</b>Pilote Séance <span style="font:500 12px Barlow;opacity:.6">v9</span></div>
   <nav class="steps" id="steps"></nav>
 </header>
 <main>
@@ -155,7 +155,8 @@ td input,td select{width:100%;min-height:40px}
     <label><input type="radio" name="gas" value="none" checked><div><strong>Sans analyseur</strong><br><span class="note">Test puissance + FC uniquement.</span></div></label>
     <label><input type="radio" name="gas" value="import"><div><strong>Importer l'export ZoneX après le test</strong><br><span class="note">Lance l'enregistrement sur l'appli ZoneX au même moment que « Démarrer ». Le fichier CSV est ensuite superposé aux courbes.</span></div></label>
     <label><input type="radio" name="gas" value="demo"><div><strong>Données simulées (démo)</strong><br><span class="note">Pour voir l'affichage VE, VCO2, FR et EqCO2 en direct.</span></div></label>
-    <label style="opacity:.55;cursor:default"><input type="radio" name="gas" value="live" disabled><div><strong>Connexion directe en Bluetooth</strong><br><span class="note">Pas encore possible : il faut le protocole Bluetooth du ZoneX, à demander à PAIRFS.</span></div></label>
+    <label><input type="radio" name="gas" value="live"><div><strong>ZoneX en direct (expérimental)</strong><br><span class="note">Connecte le ZoneX à l'étape Connexions (PAIRFS fermé). VE, FR, VCO2, EqCO2 et PetCO2 sont calculés en direct par l'appli, pas par PAIRFS.</span>
+      <span class="row" style="margin-top:8px"><span class="note">Facteur de débit</span><input id="zxK" type="number" step="0.001" style="width:100px"><span class="note">L/s par unité · à caler une fois sur un rapport PAIRFS</span></span></div></label>
   </div>
 </section>
 
@@ -175,7 +176,7 @@ td input,td select{width:100%;min-height:40px}
   <div class="bar"><i id="prog"></i></div>
   <div class="ch"><h3><span>Paliers et <i style="color:var(--pw)" id="l1">puissance</i></span></h3><div class="fig" style="height:clamp(150px,22vw,230px)"><canvas id="c1"></canvas></div></div>
   <div class="ch"><h3><i style="color:var(--hr)">Fréquence cardiaque</i></h3><div class="fig"><canvas id="c2"></canvas></div></div>
-  <div class="ch" id="ch3"><h3><i style="color:var(--ve)">VE</i><i style="color:var(--co)">VCO2</i><i style="color:var(--mut)">EqCO2</i></h3><div class="fig"><canvas id="c3"></canvas></div></div>
+  <div class="ch" id="ch3"><h3><i style="color:var(--ve)">VE</i><i style="color:var(--co)">VCO2</i><i style="color:var(--mut)">EqCO2</i><i id="zxInfo" style="color:var(--ink)"></i></h3><div class="fig"><canvas id="c3"></canvas></div></div>
   <div class="row hide" id="impRow" style="margin-top:10px"><label class="b" style="display:inline-flex;align-items:center">Importer le CSV ZoneX<input type="file" id="zx" accept=".csv,.txt" class="hide"></label><label class="f" style="flex-direction:row;align-items:center">Décalage (s)<input id="zxOff" type="number" value="0" style="width:90px"></label></div>
   <div class="ctl">
     <button class="b p" id="bGo">Démarrer</button>
@@ -264,7 +265,7 @@ async function chr(sv,n){for(const f of[FU(n),n,n.toString(16).padStart(4,'0')])
 const STG={};const stage=(k,n,t)=>{STG[k]=n;say(k,n+'/4 '+t)};
 async function pick(k,services,opt){stage(k,1,'Ouverture de la liste Bluetooth…');
   const optional=[...new Set([...(opt||[]),...services,0x1826,0x1818].map(FU))];
-  const dev=k==='mach'?await navigator.bluetooth.requestDevice({acceptAllDevices:true,optionalServices:optional})
+  const dev=(k==='mach'||k==='zx')?await navigator.bluetooth.requestDevice({acceptAllDevices:true,optionalServices:optional})
     :await navigator.bluetooth.requestDevice({filters:[{services:services.map(FU)}],optionalServices:optional});
   if(k==='pv'&&/suito|elite/i.test(dev.name||'')){say(k,'Tu as choisi le home trainer (« '+dev.name+' ») : ici, choisis seulement le capteur des manivelles. Le Suito-T se connecte sur la 1re ligne.');throw new Error('__stop')}
   stage(k,2,'« '+(dev.name||'appareil')+' » choisi, connexion…');
@@ -306,12 +307,44 @@ async function connHr(){const k='hr';try{
   ch.addEventListener('characteristicvaluechanged',ev=>{const d=ev.target.value;L.hr=(d.getUint8(0)&1)?d.getUint16(1,true):d.getUint8(1);mark('hr')});
   await ch.startNotifications();say(k,'Connectée, en attente du pouls… (ceinture humidifiée ?)');
 }catch(e){fail(k,e)}}
+
+/* ---------- ZoneX (PAIRFS) : lecture directe ---------- */
+const ZB={t:[],f:[],c:[],n:0,t0:0,lag:20,sat:0,temp:null};let zxK=store.get('zxK',0.1);
+async function connZx(){const k='zx';try{
+  const{dev,gatt}=await pick(k,[0x1101],[0x1101,0x180f]);
+  if(!/zonex/i.test(dev.name||''))say(k,'Attention : « '+(dev.name||'?')+' » ne ressemble pas à un ZoneX…');
+  const ch=await chr(await tmo(svc(gatt,0x1101),10000,'Service ZoneX'),0x1143);
+  ch.addEventListener('characteristicvaluechanged',ev=>zxPacket(ev.target.value));await ch.startNotifications();
+  try{const b=await chr(await svc(gatt,0x180f),0x2a19);const v=await b.readValue();L.zxBat=v.getUint8(0)}catch(e){}
+  dev.addEventListener('gattserverdisconnected',()=>{delete seen.zx;say(k,'ZoneX déconnecté')});
+  say(k,'Connecté, respire dans le masque…');S.gas='live';const r=document.querySelector('input[name=gas][value=live]');if(r){r.disabled=false;r.checked=true}
+}catch(e){fail(k,e)}}
+function zxPacket(v){if(v.byteLength<16)return;const t=performance.now()/1000;
+  const c=v.getUint16(6,true)/1000,f=v.getFloat32(12,true);ZB.temp=v.getFloat32(8,true);
+  ZB.t.push(t);ZB.f.push(f);ZB.c.push(c);ZB.n++;mark('zx');
+  while(ZB.t.length&&t-ZB.t[0]>45){ZB.t.shift();ZB.f.shift();ZB.c.shift()}}
+function zxCompute(){const n=ZB.t.length;if(n<200)return;const W=30,tEnd=ZB.t[n-1];let i0=0;while(ZB.t[i0]<tEnd-W)i0++;
+  const T=ZB.t[n-1]-ZB.t[i0];if(T<8)return;const dt=T/(n-1-i0);
+  // délai du capteur CO2 : celui qui maximise le CO2 pondéré par le débit expiré
+  if(ZB.n%250<60||!ZB.lagSet){let best=-1;for(let L=0;L<=80;L+=2){let sw=0,sc=0;for(let i=i0;i<n-L;i++){const w=ZB.f[i]>0?ZB.f[i]:0;sw+=w;sc+=w*ZB.c[i+L]}const m=sw?sc/sw:0;if(m>best){best=m;ZB.lag=L}}ZB.lagSet=1}
+  const lag=ZB.lag;let vol=0,vco=0,breaths=0,inExp=false,expLen=0,pets=[],pk=0,sat=0;const thr=0.3;
+  for(let i=i0;i<n;i++){const f=ZB.f[i],c=ZB.c[Math.min(n-1,i+lag)];if(c>=5.0)sat++;
+    if(f>0){vol+=f*dt;vco+=f*dt*c/100}
+    if(!inExp&&f>thr){inExp=true;expLen=0;pk=0}
+    if(inExp){expLen+=dt;pk=Math.max(pk,c);if(f<-thr){inExp=false;if(expLen>=0.25){breaths++;pets.push(pk)}}}}
+  const min=T/60;// vol en unités·s ; zxK = L/s par unité
+  const VE=vol*zxK/min,VCO2=vco*zxK/min;
+  L.ve=+VE.toFixed(1);L.vco2=+VCO2.toFixed(2);L.fr=Math.round(breaths/min);L.eq=VCO2>0?+(VE/VCO2).toFixed(1):null;
+  L.vt=breaths?+(VE/(breaths/min)).toFixed(2):null;L.pet=pets.length?+(pets.reduce((a,b)=>a+b,0)/pets.length).toFixed(2):null;L.zxSat=sat/(n-i0)>0.2}
+setInterval(zxCompute,1000);window.__zx={packet:zxPacket,compute:zxCompute,L};
 const ROWS={velo:[['mach','Home trainer (pilotage)','Elite Suito-T · dans la liste, choisis « SUITO… »',connMachine,()=>L.v!=null?L.v.toFixed(1)+' km/h':'',1],
   ['pht','Capteur de puissance du home trainer','Lu automatiquement via le home trainer',null,()=>L.pht!=null?L.pht+' W':'',0],
   ['pv','Capteur de puissance du vélo','Manivelles ou pédales · optionnel · à connecter APRÈS le home trainer, ne pas choisir « SUITO » dans la liste',connCps,()=>L.pv!=null?L.pv+' W':'',0],
-  ['hr','Ceinture cardio','Bluetooth · optionnelle mais recommandée',connHr,()=>L.hr?L.hr+' bpm':'',0]],
+  ['hr','Ceinture cardio','Bluetooth · optionnelle mais recommandée',connHr,()=>L.hr?L.hr+' bpm':'',0],
+  ['zx','Analyseur ZoneX (PAIRFS)','Respiration · optionnel · quitte PAIRFS avant de connecter',connZx,()=>L.ve!=null?L.ve+' L/min · '+(L.fr??'–')+' /min':'',0]],
  tapis:[['mach','Tapis de course (pilotage)','Vitesse et inclinaison · protocole FTMS',connMachine,()=>L.v!=null?L.v.toFixed(1)+' km/h':'',1],
-  ['hr','Ceinture cardio','Bluetooth · optionnelle mais recommandée',connHr,()=>L.hr?L.hr+' bpm':'',0]]};
+  ['hr','Ceinture cardio','Bluetooth · optionnelle mais recommandée',connHr,()=>L.hr?L.hr+' bpm':'',0],
+  ['zx','Analyseur ZoneX (PAIRFS)','Respiration · optionnel · quitte PAIRFS avant de connecter',connZx,()=>L.ve!=null?L.ve+' L/min · '+(L.fr??'–')+' /min':'',0]]};
 function renderChk(){const rows=ROWS[S.mach||'velo'];
   $('chk').innerHTML=rows.map(([k,n,d,fn,v,req])=>`<div class="ci"><i class="dot ${fresh(k)||(k==='mach'&&ctrlOk)?'ok':''}"></i><div><strong>${n}</strong>${req?' <span class="note">· obligatoire</span>':''}<small>${fresh(k)?'Données reçues ✓':esc(MSG[k]||d)}</small></div><span class="val">${fresh(k)?v():''}</span>${fn?`<button class="b s" data-c="${k}" ${!BLE&&!demo?'disabled':''}>${fresh(k)?'Reconnecter':'Connecter'}</button>`:'<span></span>'}</div>`).join('');
   $('refWrap').classList.toggle('hide',!(isV()&&fresh('pv')&&fresh('pht')));$('demo').classList.toggle('p',demo);canNext()}
@@ -374,6 +407,7 @@ $('pDel').onclick=()=>{if(!S.test)return;P=P.filter(p=>p.id!==S.test.id);S.test=
 $('pCancel').onclick=()=>$('ed').classList.add('hide');
 $('pSave').onclick=()=>{const i=P.findIndex(p=>p.id===E.id);if(i<0)P.push(E);else P[i]=E;persist();S.test=E;$('ed').classList.add('hide');renderTests()};
 Q('input[name=gas]').forEach(r=>r.onchange=()=>S.gas=r.value);
+$('zxK').value=zxK;$('zxK').onchange=()=>{zxK=+$('zxK').value||0.1;store.set('zxK',zxK)};
 
 /* ---------- séance ---------- */
 const R={on:false,pause:false,el:0,off:0,last:0,sent:'',rows:[],mk:[],tm:null};let ZX=[];
@@ -393,12 +427,12 @@ function tick(){const now=performance.now(),dt=(now-R.last)/1000;R.last=now;if(R
   const pw=isV()?(($('pref').value==='velo'&&fresh('pv'))?L.pv:L.pht??L.pv):L.v;
   show(s,tg,pw);
   if(Math.floor(R.el)!==sec){const t=Math.floor(R.el),mk=R.mk.find(m=>m.t===t);
-    R.rows.push({t,i:s.i+1,n:s.e.n,tg,pw:pw??null,pht:L.pht??'',pv:L.pv??'',cad:isV()?(L.cad??L.cadv??''):(L.inc??''),hr:L.hr??null,ve:L.ve??null,vco2:L.vco2??null,fr:L.fr??'',eq:L.eq??null,mk:mk?mk.n:''});
+    R.rows.push({t,i:s.i+1,n:s.e.n,tg,pw:pw??null,pht:L.pht??'',pv:L.pv??'',cad:isV()?(L.cad??L.cadv??''):(L.inc??''),hr:L.hr??null,ve:L.ve??null,vco2:L.vco2??null,fr:L.fr??'',eq:L.eq??null,pet:L.pet??'',vt:L.vt??'',mk:mk?mk.n:''});
     if(t%2===0)drawAll()}}
 function show(s,tg,pw){const p=S.test,n=p.etapes[s.i+1];$('vP').textContent=pw==null?'–':fmt(pw);
   $('vT').textContent=tg==null?'libre':s.e.m==='pente'?tg.toFixed(1):fmt(tg);$('uT').textContent=s.e.m==='pente'?'% pente':UNIT();
   $('vR').textContent=mmss(s.rem);$('vE').textContent=mmss(R.el);$('vH').textContent=L.hr??'–';
-  $('vVE').textContent=L.ve??'–';$('vCO').textContent=L.vco2??'–';$('vC').textContent=isV()?(L.cad??L.cadv??'–'):(L.inc??s.e.i??'–');
+  $('vVE').textContent=L.ve??'–';if(S.gas==='live')$('zxInfo').textContent=`FR ${L.fr??'–'}/min · EqCO2 ${L.eq??'–'} · PetCO2 ${L.pet??'–'} %${L.zxSat?' · CO2 saturé (>5 %)':''}`;$('vCO').textContent=L.vco2??'–';$('vC').textContent=isV()?(L.cad??L.cadv??'–'):(L.inc??s.e.i??'–');
   $('sN').textContent=`${s.i+1}/${p.etapes.length} · ${s.e.n}`+(R.off?` (${R.off>0?'+':''}${isV()?R.off+' W':R.off.toFixed(1)+' km/h'})`:'');
   $('sNext').textContent='Ensuite : '+(n?`${n.n} · ${n.m==='libre'?'libre':fmt(stepVal(n,0))+' '+(n.m==='pente'?'%':UNIT())} · ${mmss(n.d)}`:'fin du test');
   $('prog').style.width=100*R.el/total(p)+'%'}
@@ -410,8 +444,8 @@ $('bPause').onclick=()=>{R.pause=!R.pause;$('bPause').textContent=R.pause?'Repre
 $('bNext').onclick=()=>{const s=at(S.test,R.el);if(s){R.el+=s.rem+.01;log('Palier suivant')}};
 $('bMin').onclick=()=>{R.off-=isV()?10:.5;log('Cible ajustée')};$('bPlus').onclick=()=>{R.off+=isV()?10:.5;log('Cible ajustée')};
 $('bMark').onclick=()=>{R.mk.push({t:Math.floor(R.el),n:'M'+(R.mk.length+1)});log('Marqueur M'+R.mk.length+' (lactate, RPE…)');drawAll()};
-$('bCsv').onclick=async()=>{const h='temps_s;etape;nom;cible;'+(isV()?'puissance_ref_W;puissance_HT_W;puissance_velo_W;cadence':'vitesse_kmh;;;pente')+';fc;VE;VCO2;FR;EqCO2;marqueur';
-  const csv=[h,...R.rows.map(r=>[r.t,r.i,r.n,r.tg??'',r.pw??'',r.pht,r.pv,r.cad,r.hr??'',r.ve??'',r.vco2??'',r.fr,r.eq??'',r.mk].join(';'))].join('\n');
+$('bCsv').onclick=async()=>{const h='temps_s;etape;nom;cible;'+(isV()?'puissance_ref_W;puissance_HT_W;puissance_velo_W;cadence':'vitesse_kmh;;;pente')+';fc;VE_Lmin;VCO2_Lmin;FR;EqCO2;PetCO2_pct;VT_L;marqueur';
+  const csv=[h,...R.rows.map(r=>[r.t,r.i,r.n,r.tg??'',r.pw??'',r.pht,r.pv,r.cad,r.hr??'',r.ve??'',r.vco2??'',r.fr,r.eq??'',r.pet??'',r.vt??'',r.mk].join(';'))].join('\n');
   try{await navigator.clipboard.writeText(csv);log('Données copiées ('+R.rows.length+' lignes)')}catch(e){log('Copie refusée par le navigateur')}};
 $('zx').onchange=async e=>{const f=e.target.files[0];if(!f)return;const txt=await f.text(),lines=txt.trim().split(/\r?\n/),sep=lines[0].includes(';')?';':',';
   const h=lines[0].split(sep).map(s=>s.trim()),fi=re=>h.findIndex(x=>re.test(x));
