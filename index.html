@@ -92,6 +92,8 @@ td input,td select{width:100%;min-height:40px}
 .b.s1{border-color:var(--s1);color:var(--s1)}.b.s2{border-color:var(--s2);color:var(--s2)}.b.armed{background:var(--soft);outline:3px solid currentColor}
 .seg button:disabled{opacity:.4}
 .crit table td{border-bottom:1px solid var(--line);padding:5px 4px;font-size:14px;vertical-align:top}.crit td.note{white-space:nowrap;padding-right:12px}
+.rec{border:2px solid var(--acc,#1f4d3a);border-radius:14px;padding:12px 16px;margin:8px 0;background:#eef6f0}.rbig{font:700 64px 'Barlow Condensed';line-height:1;color:#1f4d3a}.rtg{font-size:18px}.rtg b{font:700 34px 'Barlow Condensed'}
+.rph{display:flex;gap:4px;margin-top:6px}.rph span{background:#dfe9e2;border-radius:8px;padding:6px 8px;font-size:12px;color:#456}.rph span.on{background:#1f4d3a;color:#fff}.rph span.done{opacity:.45}
 .alert{border-radius:12px;padding:10px 14px;margin:8px 0;background:#fff3e0;color:#7a4a2a;font-weight:600}.alert.ok{background:#e3f3e9;color:#1f4d3a}
 .adj{display:flex;flex-wrap:wrap;gap:6px;align-items:center;width:100%}.adj input{min-height:40px}
 .quick{display:flex;flex-wrap:wrap;gap:8px 22px;margin-top:8px;font-size:17px}.quick b{font:700 26px 'Barlow Condensed'}
@@ -100,7 +102,7 @@ td input,td select{width:100%;min-height:40px}
 </head>
 <body>
 <header>
-  <div class="logo"><b>RM</b>Pilote Séance <span style="font:500 12px Barlow;opacity:.6">v11</span></div>
+  <div class="logo"><b>RM</b>Pilote Séance <span style="font:500 12px Barlow;opacity:.6">v12</span></div>
   <nav class="steps" id="steps"></nav>
 </header>
 <main>
@@ -190,6 +192,10 @@ td input,td select{width:100%;min-height:40px}
   <div class="row" style="justify-content:space-between"><h1 id="rTitle" style="font-size:28px;margin:0">–</h1><span class="note" id="rAth"></span></div>
   <details class="box crit" id="critR" style="margin:8px 0"><summary style="cursor:pointer;font-weight:600">Critères du test (durée, arrêt)</summary><div id="critRb"></div></details>
   <div class="alert hide" id="live"></div>
+  <div class="rec hide" id="recBox"><div class="row" style="justify-content:space-between;align-items:baseline"><strong id="recT">Récupération</strong><span class="note" id="recTot"></span></div>
+    <div class="row" style="align-items:baseline;gap:18px;margin:6px 0"><span class="rbig" id="recLeft">0:00</span><span class="rtg" id="recTg"></span></div>
+    <div class="rph" id="recPh"></div><p class="note" id="recN"></p>
+    <div class="row" style="margin-top:8px"><button class="b" id="recPlus">+2 min</button><button class="b p" id="recGo">Lancer le test 2 maintenant</button><button class="b d" id="recStop">Arrêter la machine</button></div></div>
   <div class="tiles">
     <div class="t pw"><span id="lP">Puissance</span><b id="vP">–</b><em id="uP">W</em></div>
     <div class="t"><span>Cible palier</span><b id="vT">–</b><em id="uT">W</em></div>
@@ -206,7 +212,7 @@ td input,td select{width:100%;min-height:40px}
   <div class="chips" id="chips1"></div>
   <div class="fig big"><canvas id="c1"></canvas></div>
   <div class="row hide" id="impRow" style="margin-top:10px"><label class="b" style="display:inline-flex;align-items:center">Importer le CSV ZoneX<input type="file" id="zx" accept=".csv,.txt" class="hide"></label><label class="f" style="flex-direction:row;align-items:center">Décalage (s)<input id="zxOff" type="number" value="0" style="width:90px"></label></div>
-  <div class="box hide" id="after"><strong id="afterT">Test terminé</strong><div id="quick" class="quick"></div><p class="note" id="afterN"></p><div class="row" style="margin-top:10px"><button class="b p" id="chain">Lancer le test 2</button><button class="b" id="goAna">Analyser</button><button class="b d" id="recEnd">Terminer (arrêt machine)</button><button class="b" id="bCsv">Copier les données</button></div></div>
+  <div class="box hide" id="after"><strong id="afterT">Test terminé</strong><div id="quick" class="quick"></div><p class="note" id="afterN"></p><div class="row" style="margin-top:10px"><button class="b p" id="chain">Lancer le test 2</button><button class="b" id="goAna">Analyser</button><button class="b" id="bCsv">Copier les données</button></div></div>
   <div class="ctl">
     <div class="adj" id="adj"></div>
     <button class="b p" id="bGo">Démarrer</button>
@@ -293,7 +299,7 @@ function curOv(p){const g=p.etapes;if(p.id==='g-t-seuils')return{s:g[1].a,inc:+(
   if(p.id==='g-v-seuils')return{s:g[1].a,inc:g[2].a-g[1].a,d:g[1].d};return{s:g[1].a,inc:(g[2].a-g[1].a)*2}}
 const GENS={tapis:['g-t-seuils','g-t-vma'],velo:['g-v-seuils','g-v-pma']};
 let P=store.get('prot2',[]);
-const API={get u(){return store.get('apiU','')},get k(){return store.get('apiK','')}};
+const API={get u(){return store.get('apiU','')},get k(){return store.get('apiK','')||'ps-a4a6e1e18386'}};
 async function api(a,data){if(GAS)return new Promise((ok,ko)=>google.script.run.withSuccessHandler(ok).withFailureHandler(ko)[a](data==null?undefined:JSON.stringify(data)));
   if(!API.u)return null;
   const r=a==='getProtocols'?await fetch(API.u+'?a=get&k='+encodeURIComponent(API.k)):await fetch(API.u,{method:'POST',body:JSON.stringify({a,k:API.k,data})});
@@ -304,7 +310,11 @@ pull().catch(()=>{});
 $('apiU').value=API.u;$('apiK').value=API.k;
 $('apiU').onchange=()=>store.set('apiU',$('apiU').value.trim());$('apiK').onchange=()=>store.set('apiK',$('apiK').value.trim());
 $('apiT').onclick=async()=>{store.set('apiU',$('apiU').value.trim());store.set('apiK',$('apiK').value.trim());$('apiS').textContent='Test en cours…';
-  try{const n=await pull();if(n===0&&P.length)await api('saveProtocols',P);$('apiS').textContent='Connecté au Google Sheet ✓ ('+(n||P.length)+' protocoles)'}catch(e){$('apiS').textContent='Échec : '+e.message}};
+  try{const n=await pull();if(n===0&&P.length)await api('saveProtocols',P);let f='';try{const p=await api('ping');f=p&&p.form?' · formulaire « '+p.form+' » accessible ✓':''}catch(e){f=' · formulaire : '+whyForm(e.message)}
+    $('apiS').textContent='Connecté au Google Sheet ✓ ('+(n||P.length)+' protocoles)'+f}catch(e){$('apiS').textContent='Échec : '+whyForm(e.message)}};
+function whyForm(m){m=String(m||'');if(/inconnue/i.test(m))return 'Code.gs n\'est pas à jour sur le serveur : colle le nouveau Code.gs puis Déployer › Gérer les déploiements › crayon › Version : Nouvelle version › Déployer.';
+  if(/clé/i.test(m))return 'clé incorrecte (elle doit être ps-a4a6e1e18386).';if(/autoris|permission|authori/i.test(m))return 'accès au formulaire pas autorisé : dans l\'éditeur Apps Script, lance une fois la fonction autoriserFormulaire et accepte.';
+  if(/fetch|load|network|json|token/i.test(m))return 'le serveur ne répond pas (adresse /exec incorrecte, ou déploiement pas ouvert à « Tout le monde »).';return m}
 const total=p=>p.etapes.reduce((s,e)=>s+(+e.d||0),0);
 function conv(v,u){const E=eff();return u==='%FTP'?v*(isV()?E.FTP:1)/100:u==='%PMA'?v*(E.PMA||0)/100:u==='%VMA'?v*(E.VMA||0)/100:v}
 function stepVal(e,t){const a=+e.a||0,b=e.b===''?a:+e.b;return conv(a+(b-a)*Math.min(1,t/Math.max(1,e.d)),e.u)}
@@ -504,8 +514,8 @@ function prepRun(){const p=S.test;$('rTitle').textContent=p.nom;$('rAth').textCo
   $('critRb').innerHTML=crit(R.mode==='test'?R.test:S.test);renderAdj();
   $('impRow').classList.toggle('hide',S.gas!=='import');$('bFast').classList.toggle('hide',!demo);
   if(R.mode!=='recup'&&!R.on&&!R.rows.length){$('after').classList.add('hide');$('live').classList.add('hide')}showNext(0);chips('chips1');drawRun()}
-function start(){clearInterval(R.tm);R.mode='test';R.sv2t=null;R.sv2i=null;R.stopOk=false;if(!isV()&&!demo){cmd([0x00]).then(()=>cmd([0x07]));log('Tapis : démarrage de la bande')}
-  Object.assign(R,{on:true,pause:false,el:0,off:0,sent:'',rows:[],mk:[],test:S.test});$('critRb').innerHTML=crit(S.test);R.last=performance.now();R.tm=setInterval(tick,250);btns(true);$('after').classList.add('hide');log('Départ : '+S.test.nom);navigator.wakeLock?.request('screen').catch(()=>{})}
+function start(skip){clearInterval(R.tm);R.mode='test';R.sv2t=null;R.sv2i=null;R.stopOk=false;if(!isV()&&!demo){cmd([0x00]).then(()=>cmd([0x07]));log('Tapis : démarrage de la bande')}
+  Object.assign(R,{on:true,pause:false,el:skip===true?S.test.etapes[0].d:0,off:0,sent:'',rows:[],mk:[],test:S.test});$('critRb').innerHTML=crit(S.test);R.last=performance.now();R.tm=setInterval(tick,250);btns(true);$('after').classList.add('hide');log('Départ : '+S.test.nom);navigator.wakeLock?.request('screen').catch(()=>{})}
 function tick(){const now=performance.now(),dt=(now-R.last)/1000*(demo?R.speed:1);R.last=now;if(R.mode==='recup'){recTick(dt);return}if(R.pause)return;
   const sec=Math.floor(R.el);R.el+=dt;const p=R.test,s=at(p,R.el);if(!s){stop('Fin du protocole');return}
   let tg=s.e.m==='libre'?null:stepVal(s.e,s.t);R.base=tg;if(tg!=null&&s.e.m!=='pente')tg=isV()?Math.max(0,Math.round(tg+R.off)):Math.max(0,+(tg+R.off).toFixed(1));
@@ -536,17 +546,37 @@ function stop(w){if(!R.on)return;R.on=false;log(w);
     :`<span>${isV()?'PMA':'VMA'} <b>${fmt(Rs.PK)} ${U}</b></span><span>FC max <b>${Rs.fcm??'–'}</b></span><span>VO2max ≈ <b>${Rs.vo??'–'}</b></span>`;
   const other=k==='seuils'?'max':'seuils';$('chain').classList.toggle('hide',!!B.tests[other]);$('chain').textContent=k==='seuils'?'Lancer le test 2 ('+(isV()?'PMA':'VMA')+')':'Lancer le test 1 (seuils)';
   $('afterT').textContent=(k==='seuils'?'Test 1 (seuils)':'Test 2 ('+(isV()?'PMA':'VMA')+')')+' terminé · '+mmss(R.el)+' · récupération active en cours';
-  $('afterN').textContent=(B.tests[other]?'Les deux tests sont faits. ':'')+(k==='seuils'&&!B.tests.max?'Récupération 15 à 20 min en zone 1-2, puis « Lancer le test 2 ». ':'')+'Les valeurs sont recalculées dans l\'Analyse. Ajuste la cible de récupération avec les boutons ci-dessous.';
+  $('afterN').textContent=k==='seuils'?'SV1 et SV2 sont estimés sur ce test. Vérifie-les dans l\'Analyse.':'Le test 2 donne la '+(isV()?'PMA':'VMA')+', la FC max et la VO2max. Les seuils viennent du test 1.';
+  $('chain').classList.add('hide');
   if(R.rows.length)api('saveResult',{date:new Date().toISOString(),athlete:[A.nom,A.pre].join(' '),machine:S.mach,ref:eff(),test:R.test.nom,rows:R.rows}).then(r=>r&&log('Résultats enregistrés dans le Google Sheet')).catch(e=>log('Enregistrement Sheet impossible : '+e.message));
-  startRecup()}
-function recDefault(){const E=eff(),Rs=B?results():null;if(isV())return Rs&&Rs.s1?r5(.7*Rs.s1.v):r5(.35*E.PMA);return Math.max(5,r05(Rs&&Rs.s1?.75*Rs.s1.v:.5*E.VMA))}
-function startRecup(){clearInterval(R.tm);R.mode='recup';R.rec=0;R.recTg=recDefault();R.sent='';R.last=performance.now();R.tm=setInterval(tick,250);btns(false);renderAdj();
-  $('after').classList.remove('hide');$('live').classList.add('hide');$('sN').textContent='Récupération active';$('nextL').innerHTML='';log('Récupération active à '+fmt(R.recTg)+' '+UNIT())}
-function recTick(dt){R.rec+=dt;$('lR').textContent='Durée récup';const tg=R.recTg;if(demo)sim({m:isV()?'erg':'vit',i:0},tg);
+  startRecup(k)}
+function recPlan(after){const E=eff(),Rs=B?results():null,v=isV(),s1=Rs&&Rs.s1?+Rs.s1.v:(v?.6*E.PMA:.7*E.VMA),fc1=Rs&&Rs.s1?Rs.s1.hr:null;
+  const nx=after==='seuils'&&!(B&&B.tests.max)?list().find(p=>kindOf(p)==='max'):null,st0=nx?stepVal(nx.etapes[1],0):null;
+  const T=v?(w,f)=>Math.max(40,r5(w*f)):(w,f)=>Math.max(5,r05(w*f));
+  if(nx)return{next:nx,fc1,ph:v?[['Retour au calme · zone 1 basse',180,T(s1,.5)],['Récupération active · zone 1',420,T(s1,.7)],['Remise en route · départ du test 2',120,st0]]
+                                :[['Marche · retour au calme',120,5],['Footing très lent · zone 1',480,T(s1,.65)],['Remise en route · départ du test 2',120,st0]]};
+  return{next:null,fc1,ph:v?[['Retour au calme · zone 1',300,T(s1,.5)]]:[['Marche · retour au calme',180,5],['Marche lente',120,4]]}}
+function startRecup(after){clearInterval(R.tm);R.mode='recup';R.rec=0;R.recOff=0;R.recPi=null;R.plan=recPlan(after);R.sent='';R.last=performance.now();R.tm=setInterval(tick,250);btns(false);renderAdj();
+  const P=R.plan,tot=P.ph.reduce((a,p)=>a+p[1],0);$('recBox').classList.remove('hide');$('after').classList.remove('hide');$('live').classList.add('hide');
+  $('recT').textContent=P.next?'Récupération entre les 2 tests':'Retour au calme';$('recGo').classList.toggle('hide',!P.next);
+  $('recN').textContent=P.next?`La machine est pilotée toute seule. Le test 2 démarre automatiquement à la fin (sans nouvel échauffement)`+(P.fc1?`, idéalement avec une FC redescendue sous ${P.fc1-15} bpm. Sinon, ajoute 2 min.`:'.'):'La machine s\'arrête automatiquement à la fin.';
+  $('sN').textContent=$('recT').textContent;$('nextL').innerHTML='';log($('recT').textContent+' · '+mmss(tot))}
+function recPhase(){let t=R.rec;for(const p of R.plan.ph){if(t<p[1])return{p,rem:p[1]-t,i:R.plan.ph.indexOf(p)};t-=p[1]}return null}
+function recTick(dt){R.rec+=dt;$('lR').textContent='Reste phase';const P=R.plan,ph=recPhase();
+  if(!ph){if(P.next){log('Fin de la récupération : départ du test 2');launchNext()}else{endAll();log('Retour au calme terminé : machine arrêtée')}return}
+  if(R.recPi!==ph.i){if(R.recPi!=null)R.recOff=0;R.recPi=ph.i}
+  const tg=isV()?Math.max(0,Math.round(ph.p[2]+R.recOff)):Math.max(0,+(ph.p[2]+R.recOff).toFixed(1));R.recTg=tg;if(demo)sim({m:isV()?'erg':'vit',i:0},tg);
   const key='rec'+tg;if(key!==R.sent){R.sent=key;if(isV())cmd([0x05,tg&255,(tg>>8)&255]);else{const v=Math.round(tg*100);cmd([0x02,v&255,v>>8]);cmd([0x03,0,0])}}
-  const pw=isV()?(L.pht??L.pv):L.v;$('vP').textContent=pw==null?'–':fmt(pw);$('vT').textContent=fmt(tg);$('vR').textContent=mmss(R.rec);$('vH').textContent=L.hr??'–';
+  const left=P.ph.reduce((a,p)=>a+p[1],0)-R.rec;
+  $('recLeft').textContent=mmss(ph.rem);$('recTg').innerHTML=`<b>${fmt(tg)}</b> ${UNIT()} · ${ph.p[0]}`;$('recTot').textContent=(P.next?'test 2 dans ':'arrêt dans ')+mmss(left);
+  $('recPh').innerHTML=P.ph.map((p,i)=>`<span class="${i===ph.i?'on':i<ph.i?'done':''}" style="flex:${p[1]}">${p[0].split(' · ')[0]} · ${fmt(p[2]+(i===ph.i?R.recOff:0))} ${UNIT()} · ${p[1]/60} min</span>`).join('');
+  const pw=isV()?(L.pht??L.pv):L.v;$('vP').textContent=pw==null?'–':fmt(pw);$('vT').textContent=fmt(tg);$('vR').textContent=mmss(ph.rem);$('vH').textContent=L.hr??'–';
   $('vVE').textContent=L.ve??'–';$('vCO').textContent=L.vco2??'–';$('vFR').textContent=(L.fr??'–')+' · '+(L.eq??'–')}
-function endAll(){clearInterval(R.tm);R.mode='idle';cmd([0x08,0x01]);renderAdj();$('afterT').textContent='Séance terminée · machine arrêtée';log('Machine arrêtée')}
+function chainVis(){}
+function launchNext(){const nx=R.plan.next;$('recBox').classList.add('hide');$('after').classList.add('hide');S.test=nx;R.rows=[];R.mk=[];start(true);prepRun();log('Départ enchaîné : '+nx.nom+' (échauffement fait pendant la récup)')}
+function endAll(){clearInterval(R.tm);R.mode='idle';cmd([0x08,0x01]);renderAdj();$('recBox').classList.add('hide');$('afterT').textContent='Séance terminée · machine arrêtée';log('Machine arrêtée')}
+$('recPlus').onclick=()=>{R.plan.ph[R.plan.ph.length-(R.plan.next?2:1)][1]+=120;log('Récupération prolongée de 2 min')};
+$('recGo').onclick=launchNext;$('recStop').onclick=endAll;
 function liveCheck(s){const box=$('live'),k=kindOf(R.test),E=eff(),v=isV(),cur=R.base??0;let msg='',cls='';
   if(k==='seuils'){const w0=R.test.etapes[0].d+120,rows=R.rows.filter(r=>r.t>=w0&&r.eq!=null);
     if(rows.length>60){const eqS=rows.map((r,i)=>{let a=0,n=0;for(let j=Math.max(0,i-30);j<=i;j++){a+=rows[j].eq;n++}return a/n});
@@ -562,11 +592,10 @@ function liveCheck(s){const box=$('live'),k=kindOf(R.test),E=eff(),v=isV(),cur=R
   box.textContent=msg;box.className='alert'+(cls?' '+cls:'');box.classList.toggle('hide',!msg)}
 function renderAdj(){const st_=isV()?[-25,-10,-5,5,10,25]:[-1,-.5,-.1,.1,.5,1];const on=R.on||R.mode==='recup';
   $('adj').innerHTML=`<span class="note">${R.mode==='recup'?'Cible récup':'Ajuster la cible'}</span>`+st_.map(d=>`<button class="b s" data-d="${d}" ${on?'':'disabled'}>${d>0?'+':'−'}${Math.abs(d)}</button>`).join('')+`<input id="adjIn" type="number" step="${isV()?5:.1}" placeholder="${UNIT()}" style="width:86px" ${on?'':'disabled'}><button class="b s" id="adjOk" ${on?'':'disabled'}>OK</button>`;
-  $('recEnd').classList.toggle('hide',R.mode!=='recup')}
+  }
 $('adj').onclick=e=>{const b=e.target.closest('button');if(!b||b.disabled)return;
-  if(b.id==='adjOk'){const v=+$('adjIn').value;if(!v)return;if(R.mode==='recup')R.recTg=v;else R.off=+(v-(R.base??v)).toFixed(1);log('Cible réglée à '+v+' '+UNIT());return}
-  const d=+b.dataset.d;if(R.mode==='recup')R.recTg=Math.max(0,+(R.recTg+d).toFixed(1));else R.off=+(R.off+d).toFixed(1);log('Cible '+(d>0?'+':'')+d+' '+UNIT())};
-$('recEnd').onclick=endAll;
+  if(b.id==='adjOk'){const v=+$('adjIn').value;if(!v)return;if(R.mode==='recup')R.recOff=+(R.recOff+v-R.recTg).toFixed(1);else R.off=+(v-(R.base??v)).toFixed(1);log('Cible réglée à '+v+' '+UNIT());return}
+  const d=+b.dataset.d;if(R.mode==='recup')R.recOff=+(R.recOff+d).toFixed(1);else R.off=+(R.off+d).toFixed(1);log('Cible '+(d>0?'+':'')+d+' '+UNIT())};
 function btns(on){$('bGo').disabled=on||R.mode==='recup';['bPause','bNext','bMark','bStop'].forEach(i=>$(i).disabled=!on);$('bPause').textContent='Pause';renderAdj()}
 $('bGo').onclick=start;$('bStop').onclick=()=>stop('Arrêt à '+mmss(R.el));
 $('bPause').onclick=()=>{R.pause=!R.pause;$('bPause').textContent=R.pause?'Reprendre':'Pause';log(R.pause?'Pause':'Reprise')};
@@ -574,7 +603,7 @@ $('bNext').onclick=()=>{const s=at(R.test,R.el);if(s){R.el+=s.rem+.01;log('Palie
 $('bMark').onclick=()=>{R.mk.push({t:Math.floor(R.el),n:'M'+(R.mk.length+1)});log('Marqueur M'+R.mk.length+' (lactate, RPE…)');drawRun()};
 $('bFast').onclick=()=>{R.speed=R.speed===1?20:R.speed===20?60:1;$('bFast').textContent='Démo ×'+R.speed};
 $('goAna').onclick=()=>go(6);
-$('chain').onclick=()=>{const k=$('chain').textContent.includes('test 2')?'max':'seuils';S.test=list().find(p=>kindOf(p)===k);$('after').classList.add('hide');R.rows=[];R.mk=[];R.el=0;start();prepRun();log('Départ enchaîné : '+S.test.nom)};
+$('chain').onclick=()=>{if(R.mode==='recup'&&R.plan&&R.plan.next){launchNext();return}const k=$('chain').textContent.includes('test 2')?'max':'seuils';S.test=list().find(p=>kindOf(p)===k);$('after').classList.add('hide');$('recBox').classList.add('hide');R.rows=[];R.mk=[];R.el=0;start();prepRun();log('Départ : '+S.test.nom)};
 $('bCsv').onclick=async()=>{const h='temps_s;etape;nom;cible;'+(isV()?'puissance_ref_W;puissance_HT_W;puissance_velo_W;cadence':'vitesse_kmh;;;pente')+';fc;VE_Lmin;VCO2_Lmin;FR;EqCO2;PetCO2_pct;VT_L;marqueur';
   const csv=[h,...R.rows.map(r=>[r.t,r.i,r.n,r.tg??'',r.pw??'',r.pht,r.pv,r.cad,r.hr??'',r.ve??'',r.vco2??'',r.fr??'',r.eq??'',r.pet??'',r.vt??'',r.mk].join(';'))].join('\n');
   try{await navigator.clipboard.writeText(csv);log('Données copiées ('+R.rows.length+' lignes)')}catch(e){log('Copie refusée par le navigateur')}};
@@ -623,7 +652,7 @@ function seg2(xs,ys){let best=null;const n=xs.length;
   for(let k=Math.floor(n*.15);k<n*.85;k++){let e=0;for(const[a,b]of[[0,k],[k,n]]){let sx=0,sy=0,sxx=0,sxy=0,m=b-a;for(let i=a;i<b;i++){sx+=xs[i];sy+=ys[i];sxx+=xs[i]*xs[i];sxy+=xs[i]*ys[i]}
       const sl=(m*sxy-sx*sy)/((m*sxx-sx*sx)||1),ic=(sy-sl*sx)/m;for(let i=a;i<b;i++)e+=(ys[i]-(sl*xs[i]+ic))**2}
     if(!best||e<best.e)best={k,e}}return best?best.k:0}
-function thTest(){return B.tests.seuils||B.tests.max}
+function thTest(){return B.tests.seuils||null}
 function detect(){const T=thTest();if(!T)return null;const rows=T.rows,w0=T.proto.etapes[0].d+60;
   const idx=[];for(let i=0;i<rows.length;i+=5)if(rows[i].t>=w0&&rows[i].ve!=null)idx.push(i);
   if(idx.length<20)return null;const ve=idx.map(i=>sm(rows,'ve',i,15)),pw=idx.map(i=>sm(rows,'tg',i,15)??sm(rows,'pw',i,15)),co=idx.map(i=>sm(rows,'vco2',i,15));
@@ -682,11 +711,12 @@ $('auto').onclick=()=>{const d=detect();if(d){B.th=d;saveB();renderAna()}else $(
 $('newB').onclick=()=>{B=null;saveB();R.rows=[];R.mk=[];S.test=null;go(2)};
 $('copyRes').onclick=async()=>{try{await navigator.clipboard.writeText(renderAna.F.map(r=>r.join(' : ')).join('\n'));$('fmsg').textContent='Résultats copiés.'}catch(e){$('fmsg').textContent='Copie refusée par le navigateur.'}};
 $('toForm').onclick=async()=>{const fields=Object.fromEntries(renderAna.F);
-  if(!GAS&&!API.u){$('fmsg').textContent='Pour ouvrir le formulaire pré-rempli, renseigne d\'abord l\'adresse Apps Script et la clé (écran Machine › Sauvegarde Google Sheet).';return}
-  const w=GAS?null:window.open('','_blank');$('fmsg').textContent='Préparation du formulaire…';
+  if(!GAS&&!API.u){$('fmsg').textContent='Il manque l\'adresse Apps Script sur cet appareil : écran 1 Machine › Sauvegarde Google Sheet › colle l\'adresse /exec › Tester. (Chaque appareil et chaque navigateur garde sa propre adresse.)';return}
+  $('fmsg').textContent='Préparation du formulaire…';
   try{const r=await api('prefill',{fields});const url=typeof r==='string'?r:r&&r.url;if(!url)throw new Error('pas de lien reçu');
-    if(w)w.location=url;else window.open(url,'_blank');$('fmsg').innerHTML='Formulaire ouvert. Si rien ne s\'ouvre : <a href="'+esc(url)+'" target="_blank" rel="noopener">ouvrir le formulaire</a>.'}
-  catch(e){if(w)w.close();$('fmsg').textContent='Impossible de préparer le formulaire : '+e.message+'. As-tu remplacé Code.gs et redéployé ?'}};
+    const miss=r&&r.missing&&r.missing.length?`<br><span class="note">Non trouvés dans le formulaire (à saisir) : ${r.missing.map(esc).join(', ')}</span>`:'';
+    $('fmsg').innerHTML=`<a class="b p" href="${esc(url)}" target="_blank" rel="noopener" style="display:inline-flex;text-decoration:none;margin-top:6px">Ouvrir le formulaire pré-rempli ↗</a>`+(r&&r.filled?`<br><span class="note">${r.filled.length} champs pré-remplis.</span>`:'')+miss}
+  catch(e){$('fmsg').textContent='Impossible de préparer le formulaire : '+whyForm(e.message)}};
 const ro=new ResizeObserver(()=>{if(S.step===5)drawRun();if(S.step===6)renderAna();if(S.step===3&&S.test)plot($('pv'),S.test)});['c1','c2','pv'].forEach(i=>ro.observe($(i)));
 setInterval(()=>{if(S.step===5&&!R.on&&demo)drawRun()},2000);
 go(0);
