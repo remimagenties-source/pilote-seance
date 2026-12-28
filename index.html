@@ -94,6 +94,8 @@ td input,td select{width:100%;min-height:40px}
 .crit table td{border-bottom:1px solid var(--line);padding:5px 4px;font-size:14px;vertical-align:top}.crit td.note{white-space:nowrap;padding-right:12px}
 .rec{border:2px solid var(--acc,#1f4d3a);border-radius:14px;padding:12px 16px;margin:8px 0;background:#eef6f0}.rbig{font:700 64px 'Barlow Condensed';line-height:1;color:#1f4d3a}.rtg{font-size:18px}.rtg b{font:700 34px 'Barlow Condensed'}
 .rph{display:flex;gap:4px;margin-top:6px}.rph span{background:#dfe9e2;border-radius:8px;padding:6px 8px;font-size:12px;color:#456}.rph span.on{background:#1f4d3a;color:#fff}.rph span.done{opacity:.45}
+.liss{display:inline-flex;align-items:center;gap:6px;font-size:13px;color:var(--mut);margin-left:6px}.liss select{min-height:34px}
+.alert b{display:block;font-size:18px}.alert span{display:block}.alert.warn{background:#fff3e0;color:#7a4a2a}.alert.stop{background:#c0392b;color:#fff;font-size:17px;padding:16px 18px;animation:pulse 1.2s infinite}.alert.stop b{font:700 34px 'Barlow Condensed';letter-spacing:.5px}.alert.stop .b{margin-top:10px;background:#fff;color:#c0392b;border-color:#fff}@keyframes pulse{50%{box-shadow:0 0 0 8px rgba(192,57,43,.25)}}
 .alert{border-radius:12px;padding:10px 14px;margin:8px 0;background:#fff3e0;color:#7a4a2a;font-weight:600}.alert.ok{background:#e3f3e9;color:#1f4d3a}
 .adj{display:flex;flex-wrap:wrap;gap:6px;align-items:center;width:100%}.adj input{min-height:40px}
 .quick{display:flex;flex-wrap:wrap;gap:8px 22px;margin-top:8px;font-size:17px}.quick b{font:700 26px 'Barlow Condensed'}
@@ -102,7 +104,7 @@ td input,td select{width:100%;min-height:40px}
 </head>
 <body>
 <header>
-  <div class="logo"><b>RM</b>Pilote Séance <span style="font:500 12px Barlow;opacity:.6">v12</span></div>
+  <div class="logo"><b>RM</b>Pilote Séance <span style="font:500 12px Barlow;opacity:.6">v15</span></div>
   <nav class="steps" id="steps"></nav>
 </header>
 <main>
@@ -112,7 +114,8 @@ td input,td select{width:100%;min-height:40px}
   <p class="lead">Choisis la machine. Les connexions, les références et les protocoles s'adaptent ensuite.</p>
   <div class="cards">
     <button class="card" data-m="velo"><svg viewBox="0 0 86 64" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"><circle cx="20" cy="44" r="14"/><path d="M20 44 34 22h22l-8 22M34 22l-4-8h8M56 22l4-6h8M48 44h20M60 44v14M40 58h40"/><rect x="52" y="34" width="16" height="16" rx="8" stroke="var(--br)"/></svg><div><strong>Home trainer</strong><span>Elite Suito-T · ERG en watts ou pente</span></div></button>
-    <button class="card" data-m="tapis"><svg viewBox="0 0 86 64" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"><path d="M6 52 80 44M10 58h66M70 44V12h10"/><circle cx="40" cy="12" r="5"/><path d="m38 18-6 14 10 6-2 12M32 32l-8-2M38 22l10 6" stroke="var(--br)"/></svg><div><strong>Tapis de course</strong><span>Vitesse et inclinaison pilotées</span></div></button>
+    <button class="card" data-m="tapis"><svg viewBox="0 0 86 64" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"><path d="M6 52 80 44M10 58h66M70 44V12h10"/><circle cx="40" cy="12" r="5"/><path d="m38 18-6 14 10 6-2 12M32 32l-8-2M38 22l10 6" stroke="var(--br)"/></svg><div><strong>Course à pied</strong><span>Tapis · pente 1 % · km/h</span></div></button>
+    <button class="card" data-m="trail"><svg viewBox="0 0 86 64" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"><path d="M6 56 80 30M10 60h66"/><path d="M14 52 34 22l10 12 12-20 22 30" stroke="var(--br)"/></svg><div><strong>Trail</strong><span>Tapis · pente 15 % · m/h</span></div></button>
   </div>
   <details class="box" id="cfg"><summary style="cursor:pointer;font-weight:600">Sauvegarde Google Sheet</summary>
     <p class="note">Colle l'adresse /exec de ton Apps Script et la clé écrite en haut de Code.gs. Réglé une fois par appareil.</p>
@@ -140,13 +143,12 @@ td input,td select{width:100%;min-height:40px}
     <label class="f">Prénom<input id="aPre" autocomplete="off"></label>
     <label class="f">Âge<input id="aAge" type="number" inputmode="numeric"></label>
     <label class="f">Sexe<select id="aSexe"><option>Homme</option><option>Femme</option></select></label>
-    <label class="f">Taille (cm)<input id="aTaille" type="number" inputmode="numeric"></label>
     <label class="f">Poids (kg)<input id="kg" type="number" inputmode="decimal"></label>
-    <label class="f">FC repos (bpm)<input id="aFcr" type="number" inputmode="numeric" placeholder="inconnue"></label>
+    <label class="f">FC repos (bpm)<span class="row" style="gap:6px;flex-wrap:nowrap"><input id="aFcr" type="number" inputmode="numeric" placeholder="valeur" style="width:90px"><label class="note" style="display:flex;gap:4px;align-items:center;white-space:nowrap"><input type="checkbox" id="fcrU"> inconnue</label></span></label>
   </div>
   <h2 class="h2">Ce que l'athlète connaît déjà</h2>
   <div class="row" id="kv"></div>
-  <div class="row" style="margin-top:10px"><label class="f">Si rien n'est connu : niveau<select id="lvl"><option value="0">Débutant / reprise</option><option value="1" selected>Intermédiaire</option><option value="2">Confirmé</option><option value="3">Compétiteur</option></select></label></div>
+  <div class="row" style="margin-top:10px"><label class="f">Si rien n'est connu : niveau<select id="lvl"><option value="0">Débutant / reprise</option><option value="1" selected>Intermédiaire</option><option value="2">Confirmé</option></select></label></div>
   <div class="box"><div class="note">Points de départ calculés</div><div class="start" id="startTxt">–</div><div class="note" id="refTxt"></div></div>
 </section>
 
@@ -157,6 +159,7 @@ td input,td select{width:100%;min-height:40px}
   <div class="prev"><canvas id="pv"></canvas></div>
   <div class="note" id="pSum"></div>
   <div class="box hide" id="ovBox"><strong>Réglages rapides du test</strong> <span class="note">· modifie le départ ou l'incrément, le prévisionnel se met à jour</span><div class="row" id="ovF" style="margin-top:8px"></div><button class="b s" id="ovReset" style="margin-top:8px">Revenir aux valeurs calculées</button></div>
+  <div class="box hide" id="tapDBox"><label class="f">Délai de démarrage du tapis (s) <input id="tapD" type="number" min="0" max="600" step="1" style="width:90px"></label><span class="note"> · le chrono et les paliers attendent ce délai après « Démarrer »</span></div>
   <div class="box crit" id="critT"></div>
   <details class="box" id="planBox" open><summary style="cursor:pointer;font-weight:600">Paliers prévus</summary><div class="scroll" style="max-height:260px;overflow:auto;margin-top:8px"><table class="plan"><thead><tr><th>Début</th><th>Étape</th><th class="n">Cible</th><th class="n">Pente</th></tr></thead><tbody id="planT"></tbody></table></div></details>
   <div class="row" style="margin-top:12px"><button class="b" id="pNew">Créer un test</button><button class="b" id="pEdit">Modifier une copie</button><button class="b d" id="pDel">Supprimer</button></div>
@@ -184,7 +187,8 @@ td input,td select{width:100%;min-height:40px}
     <label><input type="radio" name="gas" value="import"><div><strong>Importer l'export ZoneX après le test</strong><br><span class="note">Lance l'enregistrement sur l'appli ZoneX au même moment que « Démarrer ». Le fichier CSV est ensuite superposé aux courbes.</span></div></label>
     <label><input type="radio" name="gas" value="demo"><div><strong>Données simulées (démo)</strong><br><span class="note">Pour voir l'affichage VE, VCO2, FR et EqCO2 en direct.</span></div></label>
     <label><input type="radio" name="gas" value="live"><div><strong>ZoneX en direct (expérimental)</strong><br><span class="note">Connecte le ZoneX à l'étape Connexions (PAIRFS fermé). VE, FR, VCO2, EqCO2 et PetCO2 sont calculés en direct par l'appli, pas par PAIRFS.</span>
-      <span class="row" style="margin-top:8px"><span class="note">Facteur de débit</span><input id="zxK" type="number" step="0.001" style="width:100px"><span class="note">L/s par unité · à caler une fois sur un rapport PAIRFS</span></span></div></label>
+      <span class="row" style="margin-top:8px"><span class="note">Facteur de débit</span><input id="zxK" type="number" step="0.001" style="width:100px"><span class="note">L/s par unité · à caler une fois sur un rapport PAIRFS</span></span>
+      <span class="row" style="margin-top:8px"><button class="b s" id="zxRaw">Enregistrer les trames brutes (2 min)</button><button class="b s" id="zxRawCp" disabled>Copier les trames</button><span class="note" id="zxRawN">Diagnostic : respire normalement dans le masque pendant l'enregistrement, puis envoie les trames.</span></span></div></label>
   </div>
 </section>
 
@@ -264,40 +268,48 @@ const saveA=()=>store.set('ath',A);
 let B=store.get('bilan',null); // bilan en cours : {date, mach, tests:{seuils, max}, th}
 const saveB=()=>store.set('bilan',B);
 const NAMES=['Machine','Connexions','Athlète','Test','PAIRFS','Séance','Analyse'];
-const isV=()=>S.mach!=='tapis',UNIT=()=>isV()?'W':'km/h';
-const fmt=v=>v==null||isNaN(v)?'–':isV()?Math.round(v):(+v).toFixed(1);
+const isV=()=>S.mach==='velo',isT=()=>S.mach==='trail',UNIT=()=>isV()?'W':isT()?'m/h':'km/h',MAXL=()=>isV()?'PMA':isT()?'VMAa':'VMA';
+const SG=0.15/Math.sqrt(1+0.15*0.15),KMH=v=>isT()?v/(1000*SG):v,MH=v=>v==null?null:isT()?v*1000*SG:v;
+const fmt=v=>v==null||isNaN(v)?'–':isV()?Math.round(v):isT()?Math.round(v/5)*5:(+v).toFixed(1);
 
 /* ---------- références effectives ---------- */
 const num=v=>v===''||v==null||isNaN(+v)?null:+v;
-function eff(){const kg=num(A.kg)||70,l=+A.lvl||0;
+function eff(){const kg=num(A.kg)||70,l=Math.min(2,+A.lvl||0);
   if(isV()){const pma=num(A.pma),ftp=num(A.ftp),s1=num(A.sv1),s2=num(A.sv2);
-    const PMA=pma||(ftp&&ftp/0.76)||(s2&&s2/0.8)||(s1&&s1/0.62)||[2.5,3.5,4.5,5.2][l]*kg;
+    const PMA=pma||(ftp&&ftp/0.76)||(s2&&s2/0.8)||(s1&&s1/0.62)||[2.5,3.5,4.5][l]*kg;
     const src=pma?'PMA connue':ftp?'estimée depuis la FTP':s2?'estimée depuis SV2':s1?'estimée depuis SV1':'estimée depuis le niveau et le poids';
     const t1=pma?r10(.4*pma):ftp?r10(.5*ftp):s2?r10(.5*s2):s1?Math.max(50,s1-60):r10(.4*PMA);
     return{PMA:Math.round(PMA),FTP:ftp||Math.round(PMA*.76),src,t1,kg}}
+  if(isT()){const v=num(A.vmaa),s1=num(A.tsv1),s2=num(A.tsv2);
+    const VMA=v||(s2&&s2/0.87)||(s1&&s1/0.73)||[1060,1330,1590][l];
+    const src=v?'VMAa connue':s2?'estimée depuis SV2':s1?'estimée depuis SV1':'estimée depuis le niveau';
+    return{VMA:Math.round(VMA),src,t1:r5(.55*VMA),kg}}
   const vma=num(A.vma),s1=num(A.sv1),s2=num(A.sv2);
-  const VMA=vma||(s2&&s2/0.85)||(s1&&s1/0.72)||[12,14,16,18][l];
+  const VMA=vma||(s2&&s2/0.85)||(s1&&s1/0.72)||[12,15,18][l];
   const src=vma?'VMA connue':s2?'estimée depuis SV2':s1?'estimée depuis SV1':'estimée depuis le niveau';
-  const t1=vma?r05(.55*vma):s2?r05(s2-5):s1?r05(s1-3):[7,8,10,11][l];
-  return{VMA:+VMA.toFixed(1),src,t1,kg}}
+  return{VMA:+VMA.toFixed(1),src,t1:r05(.55*VMA),kg}}
 
 /* ---------- protocoles ---------- */
 const st=(n,d,m,a,b,u,i)=>({n,d,m,a,b:b??'',u,i:i??''});
 const OV=()=>store.get('ov',{});
 function gen(id){const E=eff(),O=OV()[id]||{},o=(k,d)=>O[k]==null||O[k]===''?d:+O[k];
   if(id==='g-t-seuils'){const s=o('s',E.t1),inc=o('inc',1),d=o('d',180),pen=o('pen',1),w=Math.max(5,s-1);return{id,type:'tapis',kind:'seuils',gen:1,nom:'Course · Test 1 seuils',desc:`Paliers de ${mmss(d)} min, +${inc} km/h, pente ${pen} %, départ ${s.toFixed(1)} km/h`,
-    etapes:[st('Échauffement',600,'vit',w,'','km/h',pen),...Array.from({length:14},(_,k)=>st('Palier '+(k+1),d,'vit',+(s+inc*k).toFixed(1),'','km/h',pen))]}}
-  if(id==='g-t-vma'){const s=o('s',Math.max(6,r05(E.VMA-9))),inc=o('inc',0.5),pen=o('pen',1),n=Math.ceil((E.VMA+4-s)/inc);return{id,type:'tapis',kind:'max',gen:1,nom:'Course · Test 2 VMA (rampe)',desc:`Rampe +${inc} km/h / 30 s, pente ${pen} %, départ ${s.toFixed(1)} km/h`,
+    etapes:[st('Échauffement',300,'vit',w,'','km/h',pen),...Array.from({length:14},(_,k)=>st('Palier '+(k+1),d,'vit',+(s+inc*k).toFixed(1),'','km/h',pen))]}}
+  if(id==='g-t-vma'){const s=o('s',Math.max(5,r05(E.VMA-9))),inc=o('inc',0.5),pen=o('pen',1),n=Math.ceil((E.VMA+4-s)/inc);return{id,type:'tapis',kind:'max',gen:1,nom:'Course · Test 2 VMA (rampe)',desc:`Rampe +${inc} km/h / 30 s, pente ${pen} %, départ ${s.toFixed(1)} km/h`,
     etapes:[st('Échauffement',300,'vit',s,'','km/h',pen),...Array.from({length:n+1},(_,k)=>st('Rampe',30,'vit',+(s+inc*k).toFixed(1),'','km/h',pen))]}}
+  if(id==='g-r-seuils'){const s=o('s',E.t1),inc=o('inc',Math.max(50,r5(.06*E.VMA))),d=o('d',180),w=Math.max(300,s-75);return{id,type:'trail',kind:'seuils',gen:1,nom:'Trail · Test 1 seuils',desc:`Paliers de ${mmss(d)} min, +${inc} m/h, pente 15 %, départ ${s} m/h (${KMH(s).toFixed(1)} km/h)`,
+    etapes:[st('Échauffement',300,'vit',w,'','m/h',15),...Array.from({length:14},(_,k)=>st('Palier '+(k+1),d,'vit',s+inc*k,'','m/h',15))]}}
+  if(id==='g-r-vmaa'){const inc=o('inc',35),s=o('s',Math.max(400,r5(E.VMA-18*inc))),n=Math.ceil((E.VMA+5*inc-s)/inc);return{id,type:'trail',kind:'max',gen:1,nom:'Trail · Test 2 VMAa (rampe)',desc:`Rampe +${inc} m/h / 30 s, pente 15 %, départ ${s} m/h (${KMH(s).toFixed(1)} km/h)`,
+    etapes:[st('Échauffement',300,'vit',s,'','m/h',15),...Array.from({length:n+1},(_,k)=>st('Rampe',30,'vit',s+inc*k,'','m/h',15))]}}
   if(id==='g-v-seuils'){const s=o('s',E.t1),inc=o('inc',E.PMA<=250?20:E.PMA<=400?25:30),d=o('d',180);return{id,type:'velo',kind:'seuils',gen:1,nom:'Vélo · Test 1 seuils',desc:`Paliers de ${mmss(d)} min, +${inc} W, départ ${s} W`,
-    etapes:[st('Échauffement',600,'erg',s,'','W'),...Array.from({length:14},(_,k)=>st('Palier '+(k+1),d,'erg',s+inc*k,'','W'))]}}
+    etapes:[st('Échauffement',300,'erg',s,'','W'),...Array.from({length:14},(_,k)=>st('Palier '+(k+1),d,'erg',s+inc*k,'','W'))]}}
   if(id==='g-v-pma'){const inc=o('inc',Math.max(10,r5(E.PMA/15))),s=o('s',Math.max(50,E.PMA-10*inc)),n=Math.ceil((E.PMA+4*inc-s)/(inc/2));return{id,type:'velo',kind:'max',gen:1,nom:'Vélo · Test 2 PMA (rampe)',desc:`Rampe +${inc} W / min (+${inc/2} W / 30 s), départ ${s} W`,
     etapes:[st('Échauffement',300,'erg',s,'','W'),...Array.from({length:n+1},(_,k)=>st('Rampe',30,'erg',Math.round(s+inc/2*k),'','W'))]}}}
-const OVF={'g-t-seuils':[['s','Départ (km/h)',.5],['inc','+ par palier (km/h)',.5],['d','Durée palier (s)',30],['pen','Pente (%)',.5]],'g-t-vma':[['s','Départ (km/h)',.5],['inc','+ toutes les 30 s (km/h)',.1],['pen','Pente (%)',.5]],
+const OVF={'g-r-seuils':[['s','Départ (m/h)',25],['inc','+ par palier (m/h)',5],['d','Durée palier (s)',30]],'g-r-vmaa':[['s','Départ (m/h)',25],['inc','+ toutes les 30 s (m/h)',5]],'g-t-seuils':[['s','Départ (km/h)',.5],['inc','+ par palier (km/h)',.5],['d','Durée palier (s)',30],['pen','Pente (%)',.5]],'g-t-vma':[['s','Départ (km/h)',.5],['inc','+ toutes les 30 s (km/h)',.1],['pen','Pente (%)',.5]],
   'g-v-seuils':[['s','Départ (W)',5],['inc','+ par palier (W)',5],['d','Durée palier (s)',30]],'g-v-pma':[['s','Départ (W)',5],['inc','+ par minute (W)',5]]};
-function curOv(p){const g=p.etapes;if(p.id==='g-t-seuils')return{s:g[1].a,inc:+(g[2].a-g[1].a).toFixed(1),d:g[1].d,pen:g[1].i};if(p.id==='g-t-vma')return{s:g[1].a,inc:+(g[2].a-g[1].a).toFixed(1),pen:g[1].i};
+function curOv(p){const g=p.etapes;if(p.id==='g-r-seuils')return{s:g[1].a,inc:g[2].a-g[1].a,d:g[1].d};if(p.id==='g-r-vmaa')return{s:g[1].a,inc:g[2].a-g[1].a};if(p.id==='g-t-seuils')return{s:g[1].a,inc:+(g[2].a-g[1].a).toFixed(1),d:g[1].d,pen:g[1].i};if(p.id==='g-t-vma')return{s:g[1].a,inc:+(g[2].a-g[1].a).toFixed(1),pen:g[1].i};
   if(p.id==='g-v-seuils')return{s:g[1].a,inc:g[2].a-g[1].a,d:g[1].d};return{s:g[1].a,inc:(g[2].a-g[1].a)*2}}
-const GENS={tapis:['g-t-seuils','g-t-vma'],velo:['g-v-seuils','g-v-pma']};
+const GENS={tapis:['g-t-seuils','g-t-vma'],trail:['g-r-seuils','g-r-vmaa'],velo:['g-v-seuils','g-v-pma']};
 let P=store.get('prot2',[]);
 const API={get u(){return store.get('apiU','')},get k(){return store.get('apiK','')||'ps-a4a6e1e18386'}};
 async function api(a,data){if(GAS)return new Promise((ok,ko)=>google.script.run.withSuccessHandler(ok).withFailureHandler(ko)[a](data==null?undefined:JSON.stringify(data)));
@@ -403,23 +415,30 @@ async function connZx(){const k='zx';try{
   dev.addEventListener('gattserverdisconnected',()=>{delete seen.zx;say(k,'ZoneX déconnecté')});
   say(k,'Connecté, respire dans le masque…');S.gas='live';const r=document.querySelector('input[name=gas][value=live]');if(r){r.disabled=false;r.checked=true}
 }catch(e){fail(k,e)}}
+const ZRAW={on:false,rows:[]};
 function zxPacket(v){if(v.byteLength<16)return;const t=performance.now()/1000;
+  if(ZRAW.on){if(!ZRAW.t0)ZRAW.t0=t;const b=[];for(let i=0;i<v.byteLength;i++)b.push(v.getUint8(i).toString(16).padStart(2,'0'));ZRAW.rows.push((t-ZRAW.t0).toFixed(3)+';'+b.join(' '));if(ZRAW.rows.length>=9000)zxRawStop()}
   const c=v.getUint16(6,true)/1000,f=v.getFloat32(12,true);ZB.temp=v.getFloat32(8,true);
   ZB.t.push(t);ZB.f.push(f);ZB.c.push(c);ZB.n++;mark('zx');
   while(ZB.t.length&&t-ZB.t[0]>45){ZB.t.shift();ZB.f.shift();ZB.c.shift()}}
-function zxCompute(){const n=ZB.t.length;if(n<200)return;const W=30,tEnd=ZB.t[n-1];let i0=0;while(ZB.t[i0]<tEnd-W)i0++;
-  const T=ZB.t[n-1]-ZB.t[i0];if(T<8)return;const dt=T/(n-1-i0);
+function zxCompute(){const n=ZB.t.length;if(n<200)return;const W=10,tEnd=ZB.t[n-1];let i30=0;while(ZB.t[i30]<tEnd-30)i30++;let i0=i30;while(ZB.t[i0]<tEnd-W)i0++;
+  const T=ZB.t[n-1]-ZB.t[i0];if(T<6)return;const dt=T/(n-1-i0);
   // délai du capteur CO2 : celui qui maximise le CO2 pondéré par le débit expiré
-  if(ZB.n%250<60||!ZB.lagSet){let best=-1;for(let L=0;L<=80;L+=2){let sw=0,sc=0;for(let i=i0;i<n-L;i++){const w=ZB.f[i]>0?ZB.f[i]:0;sw+=w;sc+=w*ZB.c[i+L]}const m=sw?sc/sw:0;if(m>best){best=m;ZB.lag=L}}ZB.lagSet=1}
-  const lag=ZB.lag;let vol=0,vco=0,breaths=0,inExp=false,expLen=0,pets=[],pk=0,sat=0;const thr=0.3;
+  if(ZB.n%250<60||!ZB.lagSet){let best=-1;for(let L=0;L<=80;L+=2){let sw=0,sc=0;for(let i=i30;i<n-L;i++){const w=ZB.f[i]>0?ZB.f[i]:0;sw+=w;sc+=w*ZB.c[i+L]}const m=sw?sc/sw:0;if(m>best){best=m;ZB.lag=L}}ZB.lagSet=1}
+  const lag=ZB.lag;let vol=0,vco=0,breaths=0,inExp=false,expLen=0,pets=[],pk=0,sat=0,bt=[];const thr=0.3;
   for(let i=i0;i<n;i++){const f=ZB.f[i],c=ZB.c[Math.min(n-1,i+lag)];if(c>=5.0)sat++;
     if(f>0){vol+=f*dt;vco+=f*dt*c/100}
-    if(!inExp&&f>thr){inExp=true;expLen=0;pk=0}
+    if(!inExp&&f>thr){inExp=true;expLen=0;pk=0;if(i>i0&&ZB.f[i-1]<=thr)bt.push(ZB.t[i])}
     if(inExp){expLen+=dt;pk=Math.max(pk,c);if(f<-thr){inExp=false;if(expLen>=0.25){breaths++;pets.push(pk)}}}}
   const min=T/60;// vol en unités·s ; zxK = L/s par unité
   const VE=vol*zxK/min,VCO2=vco*zxK/min;
-  L.ve=+VE.toFixed(1);L.vco2=+VCO2.toFixed(2);L.fr=Math.round(breaths/min);L.eq=VCO2>0?+(VE/VCO2).toFixed(1):null;
+  L.ve=+VE.toFixed(1);L.vco2=+VCO2.toFixed(2);L.fr=bt.length>=2?Math.round(60*(bt.length-1)/(bt[bt.length-1]-bt[0])):Math.round(breaths/min);L.eq=VCO2>0?+(VE/VCO2).toFixed(1):null;
+  let cmn=Infinity,cmx=-Infinity;for(let i=i0;i<n;i++){const c=ZB.c[i];if(c<cmn)cmn=c;if(c>cmx)cmx=c}L.zxStuck=(cmx-cmn)<0.05;
   L.vt=breaths?+(VE/(breaths/min)).toFixed(2):null;L.pet=pets.length?+(pets.reduce((a,b)=>a+b,0)/pets.length).toFixed(2):null;L.zxSat=sat/(n-i0)>0.2}
+function zxRawStop(){ZRAW.on=false;$('zxRaw').textContent='Enregistrer les trames brutes (2 min)';$('zxRawCp').disabled=!ZRAW.rows.length;$('zxRawN').textContent=ZRAW.rows.length+' trames enregistrées ('+(ZRAW.rows.length/50/60).toFixed(1)+' min). Copie-les et envoie-les.'}
+$('zxRaw').onclick=()=>{if(ZRAW.on){zxRawStop();return}ZRAW.on=true;ZRAW.rows=[];ZRAW.t0=0;$('zxRaw').textContent='Arrêter l\'enregistrement';$('zxRawN').textContent='Enregistrement en cours… respire normalement, puis fais 3 grandes expirations.';
+  const iv=setInterval(()=>{if(!ZRAW.on){clearInterval(iv);return}$('zxRawN').textContent='Enregistrement : '+ZRAW.rows.length+' trames'+(ZRAW.rows.length?'':' · aucune trame : le ZoneX est-il connecté ?')},1000)};
+$('zxRawCp').onclick=async()=>{const txt='t_s;octets_hex\n'+ZRAW.rows.join('\n');try{await navigator.clipboard.writeText(txt);$('zxRawN').textContent='Trames copiées ('+ZRAW.rows.length+'). Colle-les dans une note ou un message.'}catch(e){$('zxRawN').textContent='Copie refusée par le navigateur'}};
 setInterval(zxCompute,1000);window.__zx={packet:zxPacket,compute:zxCompute,L};
 const ROWS={velo:[['mach','Home trainer (pilotage)','Elite Suito-T · dans la liste, choisis « SUITO… »',connMachine,()=>L.v!=null?L.v.toFixed(1)+' km/h':'',1],
   ['pht','Capteur de puissance du home trainer','Lu automatiquement via le home trainer',null,()=>L.pht!=null?L.pht+' W':'',0],
@@ -441,21 +460,23 @@ $('demo').onclick=()=>{demo=!demo;if(demo){if(S.gas!=='live'){S.gas='demo';const
 function sim(e,tg){const E=eff();let x;
   if(isV()){const want=tg!=null&&e&&e.m==='erg'?tg:110;const p=Math.max(0,Math.round((L.pht??want)+(want-(L.pht??want))*.5+(Math.random()-.5)*10));
     L.pht=p;L.pv=Math.round(p*1.02+(Math.random()-.5)*8);L.cad=L.cadv=Math.round(88+(Math.random()-.5)*6);L.v=31+(Math.random()-.5);['mach','pht','pv'].forEach(mark);x=p/E.PMA}
-  else{const want=tg??8;L.v=+((L.v??want)+(want-(L.v??want))*.6).toFixed(2);L.inc=e?+e.i||0:1;mark('mach');x=L.v/E.VMA}
+  else{const want=KMH(tg??(isT()?600:8));L.v=+((L.v??want)+(want-(L.v??want))*.6).toFixed(2);L.inc=e?+e.i||0:1;mark('mach');x=MH(L.v)/E.VMA}
   const k=R.on?Math.min(1,.04*(R.speed||1)):.04;
   const hT=60+128*Math.min(1.04,x);L.hr=Math.round((L.hr??70)+(hT-(L.hr??70))*k);mark('hr');
   if(S.gas==='demo'){const vc=Math.max(.4,.3+3.3*x+1.3*Math.max(0,x-.62));L.vco2=+((L.vco2??vc)+(vc-(L.vco2??vc))*k).toFixed(2);
     const eq=30.5-2.6*Math.min(1,x/.62)+45*Math.max(0,x-.84);L.ve=+(L.vco2*eq*(1+(Math.random()-.5)*.04)).toFixed(1);L.eq=+(L.ve/L.vco2).toFixed(1);
     L.fr=Math.round(14+L.ve*.3);L.pet=+Math.min(5,4.4+.6*Math.min(x,.84)/.84-3*Math.max(0,x-.84)).toFixed(2);L.vt=+(L.ve/L.fr).toFixed(2)}}
 
+ROWS.trail=ROWS.tapis;
 /* ---------- athlète et références ---------- */
-function renderRef(){$('aNom').value=A.nom;$('aPre').value=A.pre;$('aAge').value=A.age;$('aSexe').value=A.sexe;$('aTaille').value=A.taille;$('kg').value=A.kg;$('aFcr').value=A.fcr;$('lvl').value=A.lvl;
-  const f=isV()?[['pma','PMA (W)'],['ftp','FTP (W)'],['sv1','SV1 (W)'],['sv2','SV2 (W)']]:[['vma','VMA (km/h)'],['sv1','SV1 (km/h)'],['sv2','SV2 (km/h)']];
+function renderRef(){$('aNom').value=A.nom;$('aPre').value=A.pre;$('aAge').value=A.age;$('aSexe').value=A.sexe;$('kg').value=A.kg;$('aFcr').value=A.fcr;$('fcrU').checked=!!A.fcrU;$('aFcr').disabled=!!A.fcrU;$('lvl').value=A.lvl;
+  const f=isV()?[['pma','PMA (W)'],['ftp','FTP (W)'],['sv1','SV1 (W)'],['sv2','SV2 (W)']]:isT()?[['vmaa','VMAa (m/h)'],['tsv1','SV1 (m/h)'],['tsv2','SV2 (m/h)']]:[['vma','VMA (km/h)'],['sv1','SV1 (km/h)'],['sv2','SV2 (km/h)']];
   $('kv').innerHTML=f.map(([k,l])=>`<label class="f">${l}<input data-r="${k}" type="number" inputmode="decimal" value="${esc(A[k])}" placeholder="inconnu"></label>`).join('');refTxt()}
 function refTxt(){saveA();const E=eff(),g=GENS[S.mach].map(gen);
   $('startTxt').innerHTML=g.map(p=>`${esc(p.nom.split('·')[1])} : départ <b>${fmt(p.etapes[1].a)} ${UNIT()}</b>`).join('<br>');
-  $('refTxt').textContent=isV()?`PMA ${E.PMA} W (${E.src}) · ${(E.PMA/E.kg).toFixed(1)} W/kg`:`VMA ${E.VMA} km/h (${E.src})`}
-const AMAP={aNom:'nom',aPre:'pre',aAge:'age',aSexe:'sexe',aTaille:'taille',kg:'kg',aFcr:'fcr',lvl:'lvl'};
+  $('refTxt').textContent=isV()?`PMA ${E.PMA} W (${E.src}) · ${(E.PMA/E.kg).toFixed(1)} W/kg`:isT()?`VMAa ${E.VMA} m/h ≈ ${KMH(E.VMA).toFixed(1)} km/h à 15 % (${E.src})`:`VMA ${E.VMA} km/h (${E.src})`}
+const AMAP={aNom:'nom',aPre:'pre',aAge:'age',aSexe:'sexe',kg:'kg',aFcr:'fcr',lvl:'lvl'};
+$('fcrU').onchange=()=>{A.fcrU=$('fcrU').checked;if(A.fcrU){A.fcr='';$('aFcr').value=''}$('aFcr').disabled=A.fcrU;refTxt()};
 Object.entries(AMAP).forEach(([id,k])=>{$(id).oninput=$(id).onchange=()=>{A[k]=$(id).value;refTxt()}});
 $('kv').oninput=e=>{const k=e.target.dataset.r;if(k){A[k]=e.target.value;refTxt()}};
 
@@ -469,12 +490,13 @@ function renderTests(){const ls=list(),want=(B&&B.mach===S.mach&&B.tests.seuils&
   $('tl').innerHTML=ls.map(p=>`<button data-id="${esc(p.id)}" class="${p.id===S.test.id?'on':''}"><strong>${esc(p.nom)}</strong><small>${esc(p.desc||p.etapes.length+' étapes')}</small><small>${p.gen?'Protocole standard':'Protocole perso'}${done(kindOf(p))?' · <b style="color:var(--ok)">déjà fait ✓</b>':''}</small></button>`).join('');
   plot($('pv'),S.test,false);const T=total(S.test);
   $('pSum').textContent=`Départ ${fmt(stepVal(S.test.etapes[1]||S.test.etapes[0],0))} ${UNIT()} après l'échauffement · durée maximale ${mmss(T)} (le test s'arrête avant, selon les critères)`;
-  renderPlan();renderOv();$('critT').innerHTML=crit(S.test);canNext()}
+  renderPlan();renderOv();$('tapDBox').classList.toggle('hide',isV());$('tapD').value=store.get('tapD',5);$('critT').innerHTML=crit(S.test);canNext()}
 function renderOv(){const f=OVF[S.test.id];$('ovBox').classList.toggle('hide',!f);if(!f)return;const c=curOv(S.test),O=OV()[S.test.id]||{};
   $('ovF').innerHTML=f.map(([k,l,stp])=>`<label class="f">${l}<span class="row" style="gap:4px;flex-wrap:nowrap"><button class="b s" data-ov="${k}" data-d="${-stp}">−</button><input data-ovi="${k}" type="number" step="${stp}" value="${c[k]}" style="width:90px"><button class="b s" data-ov="${k}" data-d="${stp}">+</button></span></label>`).join('')}
 function setOv(k,v){const all=OV();all[S.test.id]=Object.assign(all[S.test.id]||{},{[k]:v});store.set('ov',all);S.test=gen(S.test.id);renderTests()}
 $('ovF').onclick=e=>{const b=e.target.closest('button[data-ov]');if(!b)return;const k=b.dataset.ov,c=curOv(S.test);setOv(k,+(+c[k]+ +b.dataset.d).toFixed(2))};
 $('ovF').onchange=e=>{const k=e.target.dataset.ovi;if(k)setOv(k,+e.target.value)};
+$('tapD').onchange=()=>store.set('tapD',+$('tapD').value||0);
 $('ovReset').onclick=()=>{const all=OV();delete all[S.test.id];store.set('ov',all);S.test=gen(S.test.id);renderTests()};
 function crit(p){if(!p)return'';const k=kindOf(p),age=num(A.age),fth=age?Math.round(208-0.7*age):null,v=isV();
   const L1=k==='seuils'?[['Durée visée',v?'7 à 9 paliers (21 à 27 min d\'effort)':'6 à 8 paliers (18 à 24 min d\'effort)'],['Arrêt prévu','2 paliers complets après SV2 (EqCO2 qui remonte, FR qui s\'emballe), vers '+(v?'90 % de la PMA':'90–95 % de la VMA')+', ou effort perçu ≥ 17/20'],['À retenir','Test non maximal : inutile d\'aller à l\'épuisement']]
@@ -483,7 +505,7 @@ function crit(p){if(!p)return'';const k=kindOf(p),age=num(A.age),fth=age?Math.ro
 function planRows(p){const out=[];let t=0;p.etapes.forEach((e,i)=>{const isR=e.d<=30&&e.n==='Rampe';if(!isR||(i%2===1)||i===p.etapes.length-1)out.push({t,n:isR?'Rampe':e.n,v:stepVal(e,0),i:e.i});t+=e.d});return out}
 function renderPlan(){$('planT').innerHTML=planRows(S.test).map(r=>`<tr><td>${mmss(r.t)}</td><td>${esc(r.n)}</td><td class="n"><b>${fmt(r.v)}</b> ${UNIT()}</td><td class="n">${isV()?'–':(r.i===''?'–':r.i+' %')}</td></tr>`).join('')}
 $('tl').onclick=e=>{const b=e.target.closest('button');if(b){S.test=list().find(p=>p.id===b.dataset.id);renderTests()}};
-const UN=()=>isV()?['W','%FTP','%PMA']:['km/h','%VMA'];
+const UN=()=>isV()?['W','%FTP','%PMA']:isT()?['m/h','%VMA']:['km/h','%VMA'];
 function openEd(p){E_=JSON.parse(JSON.stringify(p));delete E_.gen;$('ed').classList.remove('hide');$('pName').value=E_.nom;$('pKind').value=kindOf(E_);
   $('eh').innerHTML='<tr><th>Étape</th><th>Durée</th><th>Mode</th><th>Début</th><th>Fin (rampe)</th><th>Unité</th>'+(isV()?'':'<th>Pente %</th>')+'<th></th></tr>';
   $('gU').innerHTML=UN().map(u=>`<option>${u}</option>`).join('');rowsEd()}
@@ -496,11 +518,11 @@ function rowsEd(){const modes=isV()?[['erg','Puissance'],['pente','Pente'],['lib
 $('es').oninput=$('es').onchange=e=>{const tr=e.target.closest('tr'),k=e.target.dataset.k;if(!tr||!k)return;const s=E_.etapes[+tr.dataset.i],v=e.target.value;
   s[k]=k==='d'?parseT(v):'abi'.includes(k)?(v===''?'':+v):v;if(k==='m'&&e.type==='change'){s.u=s.m==='pente'?'%':UN()[0];rowsEd()}};
 $('es').onclick=e=>{const x=e.target.dataset.x;if(x!=null){E_.etapes.splice(+x,1);rowsEd()}};
-$('sAdd').onclick=()=>{E_.etapes.push(isV()?st('Palier',180,'erg',150,'','W'):st('Palier',180,'vit',10,'','km/h',1));rowsEd()};
+$('sAdd').onclick=()=>{E_.etapes.push(isV()?st('Palier',180,'erg',150,'','W'):(isT()?st('Palier',180,'vit',900,'','m/h',15):st('Palier',180,'vit',10,'','km/h',1)));rowsEd()};
 $('gGo').onclick=()=>{const a=+$('g0').value,inc=+$('gI').value,d=parseT($('gD').value),n=+$('gN').value,u=$('gU').value;
   for(let k=0;k<n;k++)E_.etapes.push(isV()?st('Palier '+(k+1),d,'erg',+(a+inc*k).toFixed(2),'',u):st('Palier '+(k+1),d,'vit',+(a+inc*k).toFixed(2),'',u,1));rowsEd()};
 $('pName').oninput=()=>E_.nom=$('pName').value;$('pKind').onchange=()=>E_.kind=$('pKind').value;
-$('pNew').onclick=()=>openEd({id:'p'+Date.now(),type:S.mach,kind:'seuils',nom:'Nouveau test',etapes:[isV()?st('Échauffement',600,'erg',40,'','%PMA'):st('Échauffement',600,'vit',55,'','%VMA',1)]});
+$('pNew').onclick=()=>openEd({id:'p'+Date.now(),type:S.mach,kind:'seuils',nom:'Nouveau test',etapes:[isV()?st('Échauffement',600,'erg',40,'','%PMA'):st('Échauffement',300,'vit',55,'','%VMA',isT()?15:1)]});
 $('pEdit').onclick=()=>openEd({...JSON.parse(JSON.stringify(S.test)),id:'p'+Date.now(),nom:S.test.nom+' (perso)'});
 $('pDel').onclick=()=>{if(S.test.gen){$('pSum').textContent='Les protocoles standard ne se suppriment pas : fais « Modifier une copie ».';return}P=P.filter(p=>p.id!==S.test.id);S.test=null;persist();renderTests()};
 $('pCancel').onclick=()=>$('ed').classList.add('hide');
@@ -510,21 +532,22 @@ $('zxK').value=zxK;$('zxK').onchange=()=>{zxK=+$('zxK').value||0.1;store.set('zx
 /* ---------- séance ---------- */
 const R={mode:'idle',on:false,pause:false,el:0,off:0,last:0,sent:'',rows:[],mk:[],tm:null,speed:1};let ZX=[];
 function prepRun(){const p=S.test;$('rTitle').textContent=p.nom;$('rAth').textContent=[A.pre,A.nom].filter(Boolean).join(' ')||'Athlète';
-  $('lP').textContent=isV()?'Puissance':'Vitesse';$('uP').textContent=UNIT();$('uT').textContent=UNIT();
+  $('lP').textContent=isV()?'Puissance':isT()?'Vit. ascensionnelle':'Vitesse';$('uP').textContent=UNIT();$('uT').textContent=UNIT();
   $('critRb').innerHTML=crit(R.mode==='test'?R.test:S.test);renderAdj();
   $('impRow').classList.toggle('hide',S.gas!=='import');$('bFast').classList.toggle('hide',!demo);
   if(R.mode!=='recup'&&!R.on&&!R.rows.length){$('after').classList.add('hide');$('live').classList.add('hide')}showNext(0);chips('chips1');drawRun()}
-function start(skip){clearInterval(R.tm);R.mode='test';R.sv2t=null;R.sv2i=null;R.stopOk=false;if(!isV()&&!demo){cmd([0x00]).then(()=>cmd([0x07]));log('Tapis : démarrage de la bande')}
-  Object.assign(R,{on:true,pause:false,el:skip===true?S.test.etapes[0].d:0,off:0,sent:'',rows:[],mk:[],test:S.test});$('critRb').innerHTML=crit(S.test);R.last=performance.now();R.tm=setInterval(tick,250);btns(true);$('after').classList.add('hide');log('Départ : '+S.test.nom);navigator.wakeLock?.request('screen').catch(()=>{})}
-function tick(){const now=performance.now(),dt=(now-R.last)/1000*(demo?R.speed:1);R.last=now;if(R.mode==='recup'){recTick(dt);return}if(R.pause)return;
+function start(skip){clearInterval(R.tm);try{AC=AC||new (window.AudioContext||window.webkitAudioContext)();AC.resume&&AC.resume()}catch(e){}R.mode='test';R.sv2t=null;R.sv2i=null;R.stopOk=false;R.wait=0;if(!isV()&&skip!==true){R.wait=+store.get('tapD',5)||0;if(!demo){cmd([0x00]).then(()=>cmd([0x07]));}log('Tapis : démarrage de la bande · le chrono part dans '+R.wait+' s')}
+  Object.assign(R,{on:true,pause:false,el:skip===true?S.test.etapes[0].d:0,off:0,sent:'',rows:[],mk:[],test:S.test});$('critRb').innerHTML=crit(S.test);if(!isV()&&!demo)setTimeout(()=>{if(R.on&&L.v==null)log('⚠ Aucune vitesse reçue du tapis : seule la vitesse demandée est enregistrée. Vérifie la ligne « Tapis » à l\'écran Connexions.')},15000);R.last=performance.now();R.tm=setInterval(tick,250);btns(true);$('after').classList.add('hide');log('Départ : '+S.test.nom);navigator.wakeLock?.request('screen').catch(()=>{})}
+function tick(){const now=performance.now(),raw=(now-R.last)/1000,dt=raw*(demo?R.speed:1);R.last=now;if(R.mode==='recup'){recTick(dt);return}if(R.pause)return;
+  if(R.wait>0){R.wait-=raw;$('sN').textContent='Le tapis démarre… '+Math.max(0,Math.ceil(R.wait))+' s';$('vR').textContent='–';if(R.wait<=0)log('Tapis lancé : début du chrono');return}
   const sec=Math.floor(R.el);R.el+=dt;const p=R.test,s=at(p,R.el);if(!s){stop('Fin du protocole');return}
-  let tg=s.e.m==='libre'?null:stepVal(s.e,s.t);R.base=tg;if(tg!=null&&s.e.m!=='pente')tg=isV()?Math.max(0,Math.round(tg+R.off)):Math.max(0,+(tg+R.off).toFixed(1));
+  let tg=s.e.m==='libre'?null:stepVal(s.e,s.t);R.base=tg;if(tg!=null&&s.e.m!=='pente')tg=isV()||isT()?Math.max(0,Math.round(tg+R.off)):Math.max(0,+(tg+R.off).toFixed(1));
   if(demo){sim(s.e,tg);const E=eff();if(tg!=null&&s.e.n==='Rampe'&&tg>(isV()?E.PMA:E.VMA)*1.03){stop('Épuisement (démo)');return}}
   const key=s.e.m+tg+(s.e.i??'');if(key!==R.sent){R.sent=key;
     if(s.e.m==='erg')cmd([0x05,tg&255,(tg>>8)&255]);
     else if(s.e.m==='pente'){const g=Math.round(tg*100);cmd([0x11,0,0,g&255,(g>>8)&255,40,51])}
-    else if(s.e.m==='vit'){const v=Math.round(tg*100),i=Math.round((+s.e.i||0)*10);cmd([0x02,v&255,v>>8]);cmd([0x03,i&255,(i>>8)&255])}}
-  const pw=isV()?(($('pref').value==='velo'&&fresh('pv'))?L.pv:L.pht??L.pv):L.v;
+    else if(s.e.m==='vit'){const v=Math.round(KMH(tg)*100),i=Math.round((+s.e.i||0)*10);cmd([0x02,v&255,v>>8]);cmd([0x03,i&255,(i>>8)&255])}}
+  const pw=isV()?(($('pref').value==='velo'&&fresh('pv'))?L.pv:L.pht??L.pv):MH(L.v);
   show(s,tg,pw);
   for(let t=sec+1;t<=Math.floor(R.el);t++){const mk=R.mk.find(m=>m.t===t);
     R.rows.push({t,i:s.i,n:s.e.n,tg,pw:pw??null,pht:L.pht??'',pv:L.pv??'',cad:isV()?(L.cad??L.cadv??''):(L.inc??''),hr:L.hr??null,ve:L.ve??null,vco2:L.vco2??null,fr:L.fr??null,eq:L.eq??null,pet:L.pet??null,vt:L.vt??'',mk:mk?mk.n:''})}
@@ -533,29 +556,29 @@ function show(s,tg,pw){$('lR').textContent='Reste palier';$('vP').textContent=pw
   $('vT').textContent=tg==null?'libre':s.e.m==='pente'?tg.toFixed(1):fmt(tg);
   const isR=s.e.n==='Rampe';$('vR').textContent=isR?'rampe':mmss(s.rem);$('vE').textContent=mmss(R.el);$('vH').textContent=L.hr??'–';
   $('vVE').textContent=L.ve??'–';$('vCO').textContent=L.vco2??'–';$('vFR').textContent=(L.fr??'–')+' · '+(L.eq??'–');
-  $('sN').textContent=(isR?'Rampe':`${s.i}/${R.test.etapes.length-1} · ${s.e.n}`)+(R.off?` (${R.off>0?'+':''}${isV()?R.off+' W':R.off.toFixed(1)+' km/h'})`:'');
+  $('sN').textContent=(isR?'Rampe':`${s.i}/${R.test.etapes.length-1} · ${s.e.n}`)+(R.off?` (${R.off>0?'+':''}${isV()||isT()?Math.round(R.off):R.off.toFixed(1)} ${UNIT()})`:'');
   $('sCad').textContent=isV()?(L.cad??L.cadv?`cadence ${L.cad??L.cadv} rpm`:''):`pente ${L.inc??s.e.i??'–'} %`;
   $('prog').style.width=100*R.el/total(R.test)+'%';showNext(R.el)}
 function showNext(t){const p=R.on?R.test:S.test;if(!p)return;const rows=planRows(p).filter(r=>r.t>t).slice(0,4);
   $('nextL').innerHTML=rows.length?'<span class="note">À venir :</span>'+rows.map(r=>`<span class="nx"><em>${mmss(r.t)}</em> <b>${fmt(r.v)}</b> ${UNIT()}</span>`).join(''):'<span class="note">Dernier palier</span>'}
 function stop(w){if(!R.on)return;R.on=false;log(w);
-  const k=kindOf(R.test);if(!B||B.mach!==S.mach)B={date:new Date().toISOString().slice(0,10),mach:S.mach,tests:{},th:{}};
+  const k=kindOf(R.test),today=new Date().toISOString().slice(0,10),who=(A.nom+' '+A.pre).trim().toLowerCase();if(!B||B.mach!==S.mach||B.date!==today||(B.who||'')!==who)B={date:today,mach:S.mach,who,tests:{},th:{}};
   B.tests[k]={proto:R.test,rows:R.rows,mk:R.mk,end:R.el};if(k==='seuils'){B.th={};const d=detect();if(d)B.th=d}saveB();drawRun();
   const Rs=results(),U=UNIT();
   $('quick').innerHTML=k==='seuils'?`<span>SV1 ≈ <b class="s1c">${Rs.s1?fmt(Rs.s1.v)+' '+U:'à placer'}</b></span><span>SV2 ≈ <b class="s2c">${Rs.s2?fmt(Rs.s2.v)+' '+U:'à placer'}</b></span><span>FC max <b>${Rs.fcm??'–'}</b></span>`
-    :`<span>${isV()?'PMA':'VMA'} <b>${fmt(Rs.PK)} ${U}</b></span><span>FC max <b>${Rs.fcm??'–'}</b></span><span>VO2max ≈ <b>${Rs.vo??'–'}</b></span>`;
-  const other=k==='seuils'?'max':'seuils';$('chain').classList.toggle('hide',!!B.tests[other]);$('chain').textContent=k==='seuils'?'Lancer le test 2 ('+(isV()?'PMA':'VMA')+')':'Lancer le test 1 (seuils)';
-  $('afterT').textContent=(k==='seuils'?'Test 1 (seuils)':'Test 2 ('+(isV()?'PMA':'VMA')+')')+' terminé · '+mmss(R.el)+' · récupération active en cours';
-  $('afterN').textContent=k==='seuils'?'SV1 et SV2 sont estimés sur ce test. Vérifie-les dans l\'Analyse.':'Le test 2 donne la '+(isV()?'PMA':'VMA')+', la FC max et la VO2max. Les seuils viennent du test 1.';
+    :`<span>${MAXL()} <b>${fmt(Rs.PK)} ${U}</b></span><span>FC max <b>${Rs.fcm??'–'}</b></span><span>VO2max ≈ <b>${Rs.vo??'–'}</b></span>`;
+  const other=k==='seuils'?'max':'seuils';$('chain').classList.toggle('hide',!!B.tests[other]);$('chain').textContent=k==='seuils'?'Lancer le test 2 ('+MAXL()+')':'Lancer le test 1 (seuils)';
+  $('afterT').textContent=(k==='seuils'?'Test 1 (seuils)':'Test 2 ('+MAXL()+')')+' terminé · '+mmss(R.el)+' · récupération active en cours';
+  $('afterN').textContent=k==='seuils'?'SV1 et SV2 sont estimés sur ce test. Vérifie-les dans l\'Analyse.':'Le test 2 donne la '+MAXL()+', la FC max et la VO2max. Les seuils viennent du test 1.';
   $('chain').classList.add('hide');
   if(R.rows.length)api('saveResult',{date:new Date().toISOString(),athlete:[A.nom,A.pre].join(' '),machine:S.mach,ref:eff(),test:R.test.nom,rows:R.rows}).then(r=>r&&log('Résultats enregistrés dans le Google Sheet')).catch(e=>log('Enregistrement Sheet impossible : '+e.message));
   startRecup(k)}
 function recPlan(after){const E=eff(),Rs=B?results():null,v=isV(),s1=Rs&&Rs.s1?+Rs.s1.v:(v?.6*E.PMA:.7*E.VMA),fc1=Rs&&Rs.s1?Rs.s1.hr:null;
   const nx=after==='seuils'&&!(B&&B.tests.max)?list().find(p=>kindOf(p)==='max'):null,st0=nx?stepVal(nx.etapes[1],0):null;
-  const T=v?(w,f)=>Math.max(40,r5(w*f)):(w,f)=>Math.max(5,r05(w*f));
+  const T=v?(w,f)=>Math.max(40,r5(w*f)):isT()?(w,f)=>Math.max(300,r5(w*f)):(w,f)=>Math.max(5,r05(w*f));
   if(nx)return{next:nx,fc1,ph:v?[['Retour au calme · zone 1 basse',180,T(s1,.5)],['Récupération active · zone 1',420,T(s1,.7)],['Remise en route · départ du test 2',120,st0]]
-                                :[['Marche · retour au calme',120,5],['Footing très lent · zone 1',480,T(s1,.65)],['Remise en route · départ du test 2',120,st0]]};
-  return{next:null,fc1,ph:v?[['Retour au calme · zone 1',300,T(s1,.5)]]:[['Marche · retour au calme',180,5],['Marche lente',120,4]]}}
+                                :isT()?[['Marche lente · retour au calme',120,T(s1,.5)],['Marche · zone 1',480,T(s1,.65)],['Remise en route · départ du test 2',120,st0]]:[['Marche · retour au calme',120,5],['Footing très lent · zone 1',480,T(s1,.65)],['Remise en route · départ du test 2',120,st0]]};
+  return{next:null,fc1,ph:v?[['Retour au calme · zone 1',300,T(s1,.5)]]:isT()?[['Marche lente · retour au calme',300,T(s1,.45)]]:[['Marche · retour au calme',180,5],['Marche lente',120,4]]}}
 function startRecup(after){clearInterval(R.tm);R.mode='recup';R.rec=0;R.recOff=0;R.recPi=null;R.plan=recPlan(after);R.sent='';R.last=performance.now();R.tm=setInterval(tick,250);btns(false);renderAdj();
   const P=R.plan,tot=P.ph.reduce((a,p)=>a+p[1],0);$('recBox').classList.remove('hide');$('after').classList.remove('hide');$('live').classList.add('hide');
   $('recT').textContent=P.next?'Récupération entre les 2 tests':'Retour au calme';$('recGo').classList.toggle('hide',!P.next);
@@ -566,32 +589,45 @@ function recTick(dt){R.rec+=dt;$('lR').textContent='Reste phase';const P=R.plan,
   if(!ph){if(P.next){log('Fin de la récupération : départ du test 2');launchNext()}else{endAll();log('Retour au calme terminé : machine arrêtée')}return}
   if(R.recPi!==ph.i){if(R.recPi!=null)R.recOff=0;R.recPi=ph.i}
   const tg=isV()?Math.max(0,Math.round(ph.p[2]+R.recOff)):Math.max(0,+(ph.p[2]+R.recOff).toFixed(1));R.recTg=tg;if(demo)sim({m:isV()?'erg':'vit',i:0},tg);
-  const key='rec'+tg;if(key!==R.sent){R.sent=key;if(isV())cmd([0x05,tg&255,(tg>>8)&255]);else{const v=Math.round(tg*100);cmd([0x02,v&255,v>>8]);cmd([0x03,0,0])}}
+  const key='rec'+tg;if(key!==R.sent){R.sent=key;if(isV())cmd([0x05,tg&255,(tg>>8)&255]);else{const v=Math.round(KMH(tg)*100),ic=isT()?150:0;cmd([0x02,v&255,v>>8]);cmd([0x03,ic&255,ic>>8])}}
   const left=P.ph.reduce((a,p)=>a+p[1],0)-R.rec;
   $('recLeft').textContent=mmss(ph.rem);$('recTg').innerHTML=`<b>${fmt(tg)}</b> ${UNIT()} · ${ph.p[0]}`;$('recTot').textContent=(P.next?'test 2 dans ':'arrêt dans ')+mmss(left);
   $('recPh').innerHTML=P.ph.map((p,i)=>`<span class="${i===ph.i?'on':i<ph.i?'done':''}" style="flex:${p[1]}">${p[0].split(' · ')[0]} · ${fmt(p[2]+(i===ph.i?R.recOff:0))} ${UNIT()} · ${p[1]/60} min</span>`).join('');
-  const pw=isV()?(L.pht??L.pv):L.v;$('vP').textContent=pw==null?'–':fmt(pw);$('vT').textContent=fmt(tg);$('vR').textContent=mmss(ph.rem);$('vH').textContent=L.hr??'–';
+  const pw=isV()?(L.pht??L.pv):MH(L.v);$('vP').textContent=pw==null?'–':fmt(pw);$('vT').textContent=fmt(tg);$('vR').textContent=mmss(ph.rem);$('vH').textContent=L.hr??'–';
   $('vVE').textContent=L.ve??'–';$('vCO').textContent=L.vco2??'–';$('vFR').textContent=(L.fr??'–')+' · '+(L.eq??'–')}
 function chainVis(){}
 function launchNext(){const nx=R.plan.next;$('recBox').classList.add('hide');$('after').classList.add('hide');S.test=nx;R.rows=[];R.mk=[];start(true);prepRun();log('Départ enchaîné : '+nx.nom+' (échauffement fait pendant la récup)')}
 function endAll(){clearInterval(R.tm);R.mode='idle';cmd([0x08,0x01]);renderAdj();$('recBox').classList.add('hide');$('afterT').textContent='Séance terminée · machine arrêtée';log('Machine arrêtée')}
 $('recPlus').onclick=()=>{R.plan.ph[R.plan.ph.length-(R.plan.next?2:1)][1]+=120;log('Récupération prolongée de 2 min')};
 $('recGo').onclick=launchNext;$('recStop').onclick=endAll;
-function liveCheck(s){const box=$('live'),k=kindOf(R.test),E=eff(),v=isV(),cur=R.base??0;let msg='',cls='';
-  if(k==='seuils'){const w0=R.test.etapes[0].d+120,rows=R.rows.filter(r=>r.t>=w0&&r.eq!=null);
-    if(rows.length>60){const eqS=rows.map((r,i)=>{let a=0,n=0;for(let j=Math.max(0,i-30);j<=i;j++){a+=rows[j].eq;n++}return a/n});
-      let nad=Infinity;for(let i=0;i<eqS.length-45;i++)nad=Math.min(nad,eqS[i]);const last=eqS.slice(-45);
-      if(!R.sv2t&&nad<Infinity&&last.every(x=>x>nad+2)){const r0=rows[rows.length-45];R.sv2t=r0.t;R.sv2i=r0.i;R.sv2v=r0.tg;log('SV2 probablement dépassé vers '+fmt(r0.tg)+' '+UNIT())}}
-    const near=cur>=(v?.9*E.PMA:.92*E.VMA);
-    if(R.sv2t){const done=s.i-R.sv2i;if(done>=2){msg=`Critère d'arrêt atteint : SV2 dépassé (vers ${fmt(R.sv2v)} ${UNIT()}) depuis ${done} paliers. Tu peux arrêter le test 1 : pas besoin d'aller au maximum.`;cls='ok'}
-      else msg=`SV2 probablement dépassé vers ${fmt(R.sv2v)} ${UNIT()} · encore ${2-done} palier${2-done>1?'s':''} complet${2-done>1?'s':''} puis arrêt conseillé.`}
-    else if(!R.rows.some(r=>r.eq!=null))msg='Pas de données ventilatoires : arrête vers '+(v?'90 % de la PMA':'90–95 % de la VMA')+' ou à un effort perçu ≥ 17/20.';
-    if(near&&!R.sv2t)msg=(msg?msg+' ':'')+(v?'≈ 90 % de la PMA atteint : arrêt possible.':'≈ 90–95 % de la VMA atteint : arrêt possible.'),cls=cls||'ok'}
+let AC=null;function beep(n,f){try{AC=AC||new (window.AudioContext||window.webkitAudioContext)();for(let i=0;i<n;i++){const o=AC.createOscillator(),g=AC.createGain(),t=AC.currentTime+i*.35;o.frequency.value=f||880;g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(.4,t+.02);g.gain.exponentialRampToValueAtTime(.0001,t+.25);o.connect(g).connect(AC.destination);o.start(t);o.stop(t+.3)}}catch(e){}try{navigator.vibrate&&navigator.vibrate(n>1?[300,150,300,150,300]:200)}catch(e){}}
+const smA=(rows,k,w)=>rows.map((r,i)=>{let a=0,n=0;for(let j=Math.max(0,i-w);j<=i;j++)if(rows[j][k]!=null){a+=+rows[j][k];n++}return n?a/n:null});
+function sv2Live(){const w0=R.test.etapes[0].d+120,rows=R.rows.filter(r=>r.t>=w0&&r.eq!=null);if(rows.length<=90)return null;
+  const eq=smA(rows,'eq',30),pet=smA(rows,'pet',30),fr=smA(rows,'fr',30),N=rows.length,L45=N-30;
+  let nad=Infinity,ni=0;for(let i=0;i<L45;i++)if(eq[i]<nad){nad=eq[i];ni=i}
+  const eqUp=eq.slice(L45).every(x=>x>nad+1.5);if(!eqUp)return null;
+  const hasPet=pet[N-1]!=null,hasFr=fr[N-1]!=null;let pmax=-Infinity;for(let i=0;i<L45;i++)if(pet[i]!=null)pmax=Math.max(pmax,pet[i]);
+  const petDown=hasPet&&pet.slice(L45).every(x=>x!=null&&x<pmax-.15),frUp=hasFr&&fr[ni]!=null&&fr[N-1]>fr[ni]*1.2;
+  if((hasPet||hasFr)&&!petDown&&!frUp)return null;
+  const signs=['EqCO2 qui remonte'];if(petDown)signs.push('PetCO2 qui baisse');if(frUp)signs.push('FR qui s\'emballe');return{r:rows[L45],signs}}
+function liveCheck(s){if(L.zxStuck&&R.rows.some(r=>r.ve!=null)){const box=$('live');box.innerHTML='<b>Capteur CO2 figé</b><span>Le CO2 du ZoneX ne varie pas : VCO2, EqCO2 et PetCO2 sont faux. VE, FR et FC restent valables. Place les seuils à la main ou arrête au ressenti.</span>';box.className='alert warn';return}
+  const box=$('live'),k=kindOf(R.test),E=eff(),v=isV(),cur=R.base??0,U=UNIT();let msg='',cls='';
+  if(k==='seuils'){
+    if(!R.sv2t){const d=sv2Live();if(d){R.sv2t=d.r.t;R.sv2i=d.r.i;R.sv2v=d.r.tg;R.sv2s=d.signs;log('SV2 détecté automatiquement vers '+fmt(d.r.tg)+' '+U+' ('+d.signs.join(', ')+')');beep(1,660)}}
+    const gas=R.rows.some(r=>r.eq!=null),near=cur>=(v?(gas?.95:.9)*E.PMA:(gas?.97:.92)*E.VMA);
+    if(R.sv2t){const done=s.i-R.sv2i;
+      if(done>=2){cls='stop';msg=`<b>ARRÊTE LE TEST 1</b><span>SV2 détecté vers ${fmt(R.sv2v)} ${U} (${R.sv2s.join(', ')}), dépassé depuis ${done} paliers. Pas besoin d'aller au maximum : garde l'énergie pour le test 2.</span><button class="b" data-stop="1">Arrêter maintenant → récupération</button>`;
+        if(!R.stopOk){R.stopOk=true;beep(3,880);log('Critère d\'arrêt atteint : arrête le test 1')}}
+      else{cls='warn';msg=`<b>SV2 détecté vers ${fmt(R.sv2v)} ${U}</b><span>${R.sv2s.join(', ')} · encore ${2-done} palier${2-done>1?'s':''} puis arrêt.</span>`}}
+    else if(!R.rows.some(r=>r.eq!=null)){msg='<span>Pas de données ventilatoires : arrête vers '+(v?'90 % de la PMA':'90–95 % de la VMA')+' ou à un effort perçu ≥ 17/20.</span>'}
+    if(near&&!R.sv2t){cls='stop';msg=`<b>ARRÊT POSSIBLE</b><span>${gas?(v?'95 % de la PMA':'97 % de la VMA')+' atteint sans SV2 net':(v?'≈ 90 % de la PMA':'≈ 90–95 % de la VMA')+' atteint'} : arrête le test 1 si l'effort perçu est ≥ 17/20.</span><button class="b" data-stop="1">Arrêter maintenant → récupération</button>`;
+      if(!R.stopOk){R.stopOk=true;beep(3,880)}}}
   else{const eff_=Math.max(0,R.el-R.test.etapes[0].d),age=num(A.age),fth=age?208-0.7*age:null,hr=L.hr;
-    msg=`Effort ${mmss(eff_)} (cible 8 à 12 min)`+(fth&&hr?` · FC ${hr} / ${Math.round(.95*fth)} bpm visés ${hr>=.95*fth?'✓':''}`:'')+' · arrêt à l\'épuisement.';if(eff_>12*60)msg+=' Au-delà de 12 min : le départ était sans doute trop bas.'}
-  box.textContent=msg;box.className='alert'+(cls?' '+cls:'');box.classList.toggle('hide',!msg)}
-function renderAdj(){const st_=isV()?[-25,-10,-5,5,10,25]:[-1,-.5,-.1,.1,.5,1];const on=R.on||R.mode==='recup';
-  $('adj').innerHTML=`<span class="note">${R.mode==='recup'?'Cible récup':'Ajuster la cible'}</span>`+st_.map(d=>`<button class="b s" data-d="${d}" ${on?'':'disabled'}>${d>0?'+':'−'}${Math.abs(d)}</button>`).join('')+`<input id="adjIn" type="number" step="${isV()?5:.1}" placeholder="${UNIT()}" style="width:86px" ${on?'':'disabled'}><button class="b s" id="adjOk" ${on?'':'disabled'}>OK</button>`;
+    msg=`<span>Effort ${mmss(eff_)} (cible 8 à 12 min)`+(fth&&hr?` · FC ${hr} / ${Math.round(.95*fth)} bpm visés ${hr>=.95*fth?'✓':''}`:'')+' · arrêt à l\'épuisement.'+(eff_>12*60?' Au-delà de 12 min : le départ était sans doute trop bas.':'')+'</span>'}
+  box.innerHTML=msg;box.className='alert'+(cls?' '+cls:'');box.classList.toggle('hide',!msg)}
+$('live').onclick=e=>{if(e.target.closest('[data-stop]')&&R.on)stop('Arrêt du test 1 sur critère d\'arrêt à '+mmss(R.el))};
+function renderAdj(){const st_=isV()?[-25,-10,-5,5,10,25]:isT()?[-50,-25,-10,10,25,50]:[-1,-.5,-.1,.1,.5,1];const on=R.on||R.mode==='recup';
+  $('adj').innerHTML=`<span class="note">${R.mode==='recup'?'Cible récup':'Ajuster la cible'}</span>`+st_.map(d=>`<button class="b s" data-d="${d}" ${on?'':'disabled'}>${d>0?'+':'−'}${Math.abs(d)}</button>`).join('')+`<input id="adjIn" type="number" step="${isV()?5:isT()?10:.1}" placeholder="${UNIT()}" style="width:86px" ${on?'':'disabled'}><button class="b s" id="adjOk" ${on?'':'disabled'}>OK</button>`;
   }
 $('adj').onclick=e=>{const b=e.target.closest('button');if(!b||b.disabled)return;
   if(b.id==='adjOk'){const v=+$('adjIn').value;if(!v)return;if(R.mode==='recup')R.recOff=+(R.recOff+v-R.recTg).toFixed(1);else R.off=+(v-(R.base??v)).toFixed(1);log('Cible réglée à '+v+' '+UNIT());return}
@@ -604,7 +640,7 @@ $('bMark').onclick=()=>{R.mk.push({t:Math.floor(R.el),n:'M'+(R.mk.length+1)});lo
 $('bFast').onclick=()=>{R.speed=R.speed===1?20:R.speed===20?60:1;$('bFast').textContent='Démo ×'+R.speed};
 $('goAna').onclick=()=>go(6);
 $('chain').onclick=()=>{if(R.mode==='recup'&&R.plan&&R.plan.next){launchNext();return}const k=$('chain').textContent.includes('test 2')?'max':'seuils';S.test=list().find(p=>kindOf(p)===k);$('after').classList.add('hide');$('recBox').classList.add('hide');R.rows=[];R.mk=[];R.el=0;start();prepRun();log('Départ : '+S.test.nom)};
-$('bCsv').onclick=async()=>{const h='temps_s;etape;nom;cible;'+(isV()?'puissance_ref_W;puissance_HT_W;puissance_velo_W;cadence':'vitesse_kmh;;;pente')+';fc;VE_Lmin;VCO2_Lmin;FR;EqCO2;PetCO2_pct;VT_L;marqueur';
+$('bCsv').onclick=async()=>{const h='temps_s;etape;nom;cible;'+(isV()?'puissance_ref_W;puissance_HT_W;puissance_velo_W;cadence':'vitesse_kmh;;;')+';fc;VE_Lmin;VCO2_Lmin;FR;EqCO2;PetCO2_pct;VT_L;marqueur';
   const csv=[h,...R.rows.map(r=>[r.t,r.i,r.n,r.tg??'',r.pw??'',r.pht,r.pv,r.cad,r.hr??'',r.ve??'',r.vco2??'',r.fr??'',r.eq??'',r.pet??'',r.vt??'',r.mk].join(';'))].join('\n');
   try{await navigator.clipboard.writeText(csv);log('Données copiées ('+R.rows.length+' lignes)')}catch(e){log('Copie refusée par le navigateur')}};
 $('zx').onchange=async e=>{const f=e.target.files[0];if(!f)return;const txt=await f.text(),lines=txt.trim().split(/\r?\n/),sep=lines[0].includes(';')?';':',';
@@ -619,8 +655,10 @@ $('zx').onchange=async e=>{const f=e.target.files[0];if(!f)return;const txt=awai
 const probe=document.createElement('i');probe.style.display='none';document.body.append(probe);
 const css=n=>{probe.style.color='var('+n+')';return getComputedStyle(probe).color};
 const SER=[{k:'tg',l:'Paliers',c:'--tgt',on:1},{k:'pw',l:'Puissance',c:'--pw',on:1},{k:'hr',l:'FC',c:'--hr',on:1},{k:'ve',l:'VE',c:'--ve',on:1},{k:'vco2',l:'VCO2',c:'--co',on:1},{k:'fr',l:'FR',c:'--mut',on:0},{k:'eq',l:'EqCO2',c:'--eq',on:1},{k:'pet',l:'PetCO2',c:'--pet',on:1}];
-function chips(id){SER[1].l=isV()?'Puissance':'Vitesse';$(id).innerHTML=SER.map((s,i)=>`<button class="chip ${s.on?'':'off'}" data-i="${i}"><i style="background:var(${s.c})"></i>${s.l}</button>`).join('')}
-['chips1','chips2'].forEach(id=>$(id).onclick=e=>{const b=e.target.closest('button');if(!b)return;SER[+b.dataset.i].on^=1;chips('chips1');chips('chips2');S.step===6?renderAna():drawRun()});
+let LISS=+store.get('liss',2);
+function chips(id){SER[1].l=isV()?'Puissance':isT()?'Vit. ascensionnelle':'Vitesse';$(id).innerHTML=SER.map((s,i)=>`<button class="chip ${s.on?'':'off'}" data-i="${i}"><i style="background:var(${s.c})"></i>${s.l}</button>`).join('')+`<span class="liss">Lissage <select data-liss>${[[0,'aucun (1 point/s)'],[2,'5 s'],[7,'15 s'],[15,'30 s']].map(([v,l])=>`<option value="${v}" ${v===LISS?'selected':''}>${l}</option>`).join('')}</select></span>`}
+['chips1','chips2'].forEach(id=>$(id).onchange=e=>{if(e.target.dataset.liss!=null){LISS=+e.target.value;store.set('liss',LISS);chips('chips1');chips('chips2');S.step===6?renderAna():drawRun()}});
+['chips1','chips2'].forEach(id=>$(id).onclick=e=>{if(e.target.closest('select'))return;const b=e.target.closest('button');if(!b)return;SER[+b.dataset.i].on^=1;chips('chips1');chips('chips2');S.step===6?renderAna():drawRun()});
 function frame(cv){const r=cv.getBoundingClientRect(),d=devicePixelRatio||1;cv.width=r.width*d;cv.height=r.height*d;const g=cv.getContext('2d');g.scale(d,d);g.font='12px Barlow';return[g,r.width,r.height]}
 const sm=(rows,k,i,w)=>{let s=0,n=0;for(let j=Math.max(0,i-w);j<=Math.min(rows.length-1,i+w);j++){const v=rows[j][k];if(v!=null&&v!==''&&!isNaN(v)){s+=+v;n++}}return n?s/n:null};
 function big(cv,p,rows,mk,cur,th,fit){const[g,W,H]=frame(cv),T=fit&&rows.length?rows.at(-1).t+30:Math.max(60,total(p));const L0=46,Rm=W<520?40:92,T0=12,B0=24,pw=W-L0-Rm,ph=H-T0-B0;
@@ -636,8 +674,8 @@ function big(cv,p,rows,mk,cur,th,fit){const[g,W,H]=frame(cv),T=fit&&rows.length?
   g.fillStyle=css('--mut');const ts=T>2400?600:T>900?300:60;for(let t=0;t<=T;t+=ts)g.fillText(Math.round(t/60)+'′',X(t)-6,H-6);
   if(SER[0].on){g.fillStyle=css('--tgt');let s=0;g.beginPath();g.moveTo(X(0),Y('tg',0));p.etapes.forEach(e=>{const v=e.m==='pente'||e.m==='libre'?0:stepVal(e,0);g.lineTo(X(s),Y('tg',v));g.lineTo(X(s+e.d),Y('tg',v));s+=e.d});g.lineTo(X(s),Y('tg',0));g.fill();
     if(rows.length<2){g.fillStyle=css('--ink');let s2=0,last=-99;p.etapes.forEach(e=>{const x=X(s2);if(x-last>34&&e.m!=='libre'){g.fillText(fmt(stepVal(e,0)),x+2,Y('tg',stepVal(e,0))-4);last=x}s2+=e.d})}}
-  SER.slice(1).forEach(s=>{if(!s.on)return;g.strokeStyle=css(s.c);g.lineWidth=s.k==='pw'?1.5:2.2;g.beginPath();let f=1;
-    rows.forEach((r,i)=>{const v=s.k==='pw'?r.pw:sm(rows,s.k,i,s.k==='hr'?2:6);if(v==null||v===''||isNaN(v))return;const y=Y(s.k,+v);f?g.moveTo(X(r.t),y):g.lineTo(X(r.t),y);f=0});g.stroke()});
+  SER.slice(1).forEach(s=>{if(!s.on)return;g.strokeStyle=css(s.c);g.lineWidth=LISS===0?1.3:s.k==='pw'?1.5:2.2;g.beginPath();let f=1;
+    rows.forEach((r,i)=>{const v=LISS===0?r[s.k]:sm(rows,s.k,i,s.k==='hr'?Math.min(2,LISS):LISS);if(v==null||v===''||isNaN(v))return;const y=Y(s.k,+v);f?g.moveTo(X(r.t),y):g.lineTo(X(r.t),y);f=0});g.stroke()});
   g.fillStyle=css('--br');(mk||[]).forEach(m=>{g.fillRect(X(m.t)-1,T0,2,ph);g.fillText(m.n,X(m.t)+4,T0+12)});
   if(th){[['s1','SV1','--s1'],['s2','SV2','--s2']].forEach(([k,l,c])=>{const t=th[k];if(t==null)return;const r=rows.find(x=>x.t===t)||rows.at(-1);g.strokeStyle=css(c);g.fillStyle=css(c);g.lineWidth=3;g.setLineDash([7,5]);g.beginPath();g.moveTo(X(t),T0);g.lineTo(X(t),T0+ph);g.stroke();g.setLineDash([]);
     g.font='700 14px Barlow';const lab=`${l} · ${fmt(r.tg??r.pw)} ${UNIT()} · ${Math.round(sm(rows,'hr',rows.indexOf(r),15)||0)} bpm`,tw=g.measureText(lab).width;let x=X(t)+6;if(x+tw>L0+pw)x=X(t)-tw-6;g.fillText(lab,x,T0+16+(k==='s2'?20:0));g.font='12px Barlow'})}
@@ -653,7 +691,7 @@ function seg2(xs,ys){let best=null;const n=xs.length;
       const sl=(m*sxy-sx*sy)/((m*sxx-sx*sx)||1),ic=(sy-sl*sx)/m;for(let i=a;i<b;i++)e+=(ys[i]-(sl*xs[i]+ic))**2}
     if(!best||e<best.e)best={k,e}}return best?best.k:0}
 function thTest(){return B.tests.seuils||null}
-function detect(){const T=thTest();if(!T)return null;const rows=T.rows,w0=T.proto.etapes[0].d+60;
+function detect(){const T=thTest();if(!T)return null;{const e=new Set(T.rows.filter(r=>r.eq!=null).map(r=>r.eq));if(e.size<4){detect.why='CO2 figé pendant le test : détection automatique impossible, place SV1 et SV2 à la main (cassures de VE et de FR).';return null}}detect.why='';const rows=T.rows,w0=T.proto.etapes[0].d+60;
   const idx=[];for(let i=0;i<rows.length;i+=5)if(rows[i].t>=w0&&rows[i].ve!=null)idx.push(i);
   if(idx.length<20)return null;const ve=idx.map(i=>sm(rows,'ve',i,15)),pw=idx.map(i=>sm(rows,'tg',i,15)??sm(rows,'pw',i,15)),co=idx.map(i=>sm(rows,'vco2',i,15));
   const k2=seg2(co,ve),s2=rows[idx[k2]].t;const pre=Math.max(8,k2);const k1=seg2(pw.slice(0,pre),co.slice(0,pre));const s1=rows[idx[k1]].t;
@@ -662,41 +700,41 @@ const rowAt=(rows,t)=>rows.find(r=>r.t===t)||rows.reduce((b,r)=>Math.abs(r.t-t)<
 function peak(T){const p=T.proto,s=at(p,Math.min(T.end,total(p)-.01));if(!s)return null;
   if(s.i===0)return stepVal(s.e,0);const prev=stepVal(p.etapes[s.i-1],0),cur=stepVal(s.e,0);return s.i===1?prev+(cur-prev)*(s.t/s.e.d):prev+(cur-prev)*(s.t/s.e.d)}
 function results(){const T1=thTest(),Tm=B.tests.max||null,all=[...(B.tests.seuils?B.tests.seuils.rows:[]),...(Tm?Tm.rows:[])];
-  const fcm=Math.max(0,...all.map(r=>+r.hr||0))||null;const pk=Tm?peak(Tm):(B.tests.seuils?peak(B.tests.seuils):null);
+  const fcm=Math.max(0,...all.map(r=>+r.hr||0))||null;const pk=Tm?peak(Tm):null;
   const thr=k=>{const t=B.th[k];if(t==null||!T1)return null;const rows=T1.rows,r=rowAt(rows,t),i=rows.indexOf(r);return{v:r.tg??r.pw,hr:Math.round(sm(rows,'hr',i,15)||0),m:B.th['m'+k[1]]||'manuel'}};
   const s1=thr('s1'),s2=thr('s2');const PK=pk==null?null:isV()?Math.round(pk):+pk.toFixed(1);
   const kg=num(A.kg)||70,fcr=num(A.fcr);let vo=null,voTxt='';
-  if(PK){vo=isV()?(0.01141*PK+0.435)*1000/kg:2.209+3.163*PK;voTxt=isV()?'Hawley & Noakes (PMA, poids)':'Léger & Mercier (VMA, tapis)'}
+  if(PK){const Sm=KMH(PK)*1000/60;vo=isV()?(0.01141*PK+0.435)*1000/kg:isT()?0.2*Sm+0.9*Sm*0.15+3.5:2.209+3.163*PK;voTxt=isV()?'Hawley & Noakes (PMA, poids)':isT()?'ACSM course en côte (VMAa, pente 15 %)':'Léger & Mercier (VMA, tapis)'}
   const uth=fcm&&fcr?15.3*fcm/fcr:null;
   return{fcm,PK,s1,s2,vo:vo&&+vo.toFixed(1),voTxt,uth:uth&&+uth.toFixed(1),maxDone:!!Tm}}
-function zones(R_){if(!R_.s1||!R_.s2||!R_.PK)return[];const s1=+R_.s1.v,s2=+R_.s2.v,P_=R_.PK,b=[0,.9*s1,s1,s2-.25*(s2-s1),s2+.25*(P_-s2),P_];
+function zones(R_){zones.why='';if(!R_.s1||!R_.s2||!R_.PK)return[];if(!(+R_.s1.v<+R_.s2.v&&+R_.s2.v<R_.PK&&R_.s1.hr<R_.s2.hr)){zones.why='Zones non calculables : il faut SV1 < SV2 < '+MAXL()+' (et une FC qui monte de SV1 à SV2). Vérifie le placement des seuils.';return[]}const s1=+R_.s1.v,s2=+R_.s2.v,P_=R_.PK,b=[0,.9*s1,s1,s2-.25*(s2-s1),s2+.25*(P_-s2),P_];
   const h1=R_.s1.hr,h2=R_.s2.hr,hm=R_.fcm||h2;const fc=w=>w<=s1?h1-(s1-w)/(s2-s1)*(h2-h1):w<=s2?h1+(w-s1)/(s2-s1)*(h2-h1):w<=P_?h2+(w-s2)/(P_-s2)*(hm-h2):hm;
-  const lo=num(A.fcr)||50,N=['1 - Récupération','2 - Endurance','3 - Tempo','4 - Seuil','5 - '+(isV()?'PMA':'VMA')+' et au-delà'];
-  return N.map((n,i)=>({n,w:i<4?`${fmt(b[i])} à ${fmt(b[i+1])}`:`> ${fmt(b[4])} (${isV()?'PMA':'VMA'} ${fmt(P_)})`,hr:i<4?`${Math.round(Math.max(lo,fc(b[i])))} à ${Math.round(Math.min(hm,fc(b[i+1])))}`:`> ${Math.round(fc(b[4]))}`}))}
+  const lo=num(A.fcr)||50,N=['1 - Récupération','2 - Endurance','3 - Tempo','4 - Seuil','5 - '+MAXL()+' et au-delà'];
+  return N.map((n,i)=>({n,w:i<4?`${fmt(b[i])} à ${fmt(b[i+1])}`:`> ${fmt(b[4])} (${MAXL()} ${fmt(P_)})`,hr:i<4?`${Math.round(Math.max(lo,fc(b[i])))} à ${Math.round(Math.min(hm,fc(b[i+1])))}`:`> ${Math.round(fc(b[4]))}`}))}
 function formFields(R_){const g=GENS[S.mach].map(gen);const t1=B.tests.seuils,tm=B.tests.max;
   const proto=[t1&&('Test 1 : '+(t1.proto.desc||t1.proto.nom)),tm&&('Test 2 : '+(tm.proto.desc||tm.proto.nom))].filter(Boolean).join(' · ');
-  const F=[['NOM',A.nom.toUpperCase()],['Prénom',A.pre],['Date du test',B.date],['Âge',A.age],['Sexe',A.sexe],['Taille (cm)',A.taille],['Poids (kg)',A.kg],
-    ['Type de test',isV()?'Vélo – home trainer':'Course à pied – tapis'],['Choix du protocole',proto],['Fc repos (bpm)',A.fcr],['Fc max (bpm)',R_.fcm??''],
+  const F=[['NOM',A.nom.toUpperCase()],['Prénom',A.pre],['Date du test',B.date],['Âge',A.age],['Sexe',A.sexe],['Poids (kg)',A.kg],
+    ['Type de test',isV()?'Vélo – home trainer':isT()?'Trail – tapis 15 %':'Course à pied – tapis'],['Choix du protocole',proto],['Fc repos (bpm)',A.fcrU?'':A.fcr],['Fc max (bpm)',R_.fcm??''],
     ['VMA / PMA (km/h ou watts)',R_.PK??''],['SV1 – vitesse ou puissance',R_.s1?fmt(R_.s1.v):''],['SV1 – FC (bpm)',R_.s1?R_.s1.hr:''],['SV2 – vitesse ou puissance',R_.s2?fmt(R_.s2.v):''],['SV2 – FC (bpm)',R_.s2?R_.s2.hr:'']];
-  if(!isV())F.push(['Pente du tapis (%)','1']);return F}
+  if(!isV())F.push(['Pente du tapis (%)',isT()?'15':'1']);return F}
 function renderAna(){if(!B||!B.tests||(!B.tests.seuils&&!B.tests.max)){$('anaLead').textContent='Aucun test terminé pour l\'instant. Lance un test à l\'étape Séance.';return}
   if(!B.tests[anaK])anaK=B.tests.seuils?'seuils':'max';
   if(B.th.s1==null&&B.th.s2==null){const d=detect();if(d)B.th=d;saveB()}
-  $('anaTab').innerHTML=[['seuils','Test 1 · seuils'],['max','Test 2 · '+(isV()?'PMA':'VMA')]].map(([k,l])=>`<button data-k="${k}" class="${k===anaK?'on':''}" ${B.tests[k]?'':'disabled'}>${l}${B.tests[k]?'':' (à faire)'}</button>`).join('');
+  $('anaTab').innerHTML=[['seuils','Test 1 · seuils'],['max','Test 2 · '+MAXL()]].map(([k,l])=>`<button data-k="${k}" class="${k===anaK?'on':''}" ${B.tests[k]?'':'disabled'}>${l}${B.tests[k]?'':' (à faire)'}</button>`).join('');
   const T=B.tests[anaK],isTh=T===thTest();$('thBtns').classList.toggle('hide',!isTh);chips('chips2');
   big($('c2'),T.proto,T.rows,T.mk,0,isTh?B.th:null,1);
   const hasVe=T.rows.some(r=>r.ve!=null);
-  $('anaLead').textContent=`${[A.pre,A.nom].filter(Boolean).join(' ')||'Athlète'} · ${isV()?'vélo':'course'} · ${B.date}. `+(isTh?(hasVe?'SV1 et SV2 sont placés automatiquement : vérifie-les et déplace-les si besoin.':'Pas de données ventilatoires sur ce test : place SV1 et SV2 à la main.'):'Ce test sert à la '+(isV()?'PMA':'VMA')+' et à la FC max.');
+  $('anaLead').textContent=`${[A.pre,A.nom].filter(Boolean).join(' ')||'Athlète'} · ${isV()?'vélo':isT()?'trail (15 %)':'course'} · ${B.date}. `+(isTh?(hasVe?'SV1 et SV2 sont placés automatiquement : vérifie-les et déplace-les si besoin.':'Pas de données ventilatoires sur ce test : place SV1 et SV2 à la main.'):'Ce test sert à la '+MAXL()+' et à la FC max.');
   const R_=results();const pct=v=>R_.PK&&v?Math.round(v/R_.PK*100)+' %':'–',U=UNIT();
   $('res').innerHTML=[
     ['SV1',R_.s1?`<b class="big s1c">${fmt(R_.s1.v)} ${U}</b> · ${R_.s1.hr} bpm · ${pct(R_.s1.v)} <span class="conf">${R_.s1.m}</span>`:'à placer'],
     ['SV2',R_.s2?`<b class="big s2c">${fmt(R_.s2.v)} ${U}</b> · ${R_.s2.hr} bpm · ${pct(R_.s2.v)} <span class="conf">${R_.s2.m}</span>`:'à placer'],
-    [isV()?'PMA':'VMA',R_.PK?`<b class="big">${fmt(R_.PK)} ${U}</b>${R_.maxDone?'':' <span class="conf">test 2 non fait : valeur du test 1</span>'}`:'–'],
+    [MAXL(),R_.PK?`<b class="big">${fmt(R_.PK)} ${U}</b>`:'<span class="conf">non mesurée : il faut le test 2 (rampe jusqu\'au maximum)</span>'],
     ['FC max',R_.fcm?R_.fcm+' bpm':'–'],
     ['VO2max estimée',R_.vo?`<b class="big">${R_.vo}</b> mL/min/kg`:'–']].map(([a,b])=>`<tr><td class="note">${a}</td><td class="n">${b}</td></tr>`).join('');
   $('vo2n').textContent=R_.vo?`Calcul : ${R_.voTxt}.`+(R_.uth?` Contrôle par la FC (Uth, FC max ÷ FC repos) : ${R_.uth} mL/min/kg`+(Math.abs(R_.uth-R_.vo)/R_.vo>.1?' · écart > 10 % : test peut-être pas maximal, ou FC repos à vérifier.':' · cohérent.'):' FC repos non renseignée : pas de contrôle par la FC. Mesure-la ou saisis-la à l\'écran Athlète (elle sert aussi au bas de la zone 1 et au rapport).'):'';
-  $('zU').textContent=isV()?'Puissance (W)':'Vitesse (km/h)';
-  const Z=zones(R_);$('zones').innerHTML=Z.length?Z.map(z=>`<tr><td>${z.n}</td><td class="n">${z.w}</td><td class="n">${z.hr} bpm</td></tr>`).join(''):'<tr><td class="note">Les zones s\'affichent dès que SV1, SV2 et la '+(isV()?'PMA':'VMA')+' sont connus.</td></tr>';
+  $('zU').textContent=isV()?'Puissance (W)':isT()?'Vitesse ascensionnelle (m/h)':'Vitesse (km/h)';
+  const Z=zones(R_);$('zones').innerHTML=Z.length?Z.map(z=>`<tr><td>${z.n}</td><td class="n">${z.w}</td><td class="n">${z.hr} bpm</td></tr>`).join(''):'<tr><td class="note">'+(zones.why||'Les zones s\'affichent dès que SV1, SV2 et la '+MAXL()+' sont connus.')+'</td></tr>';
   const F=formFields(R_);$('form').innerHTML=F.map(([a,b])=>`<tr><td class="note">${esc(a)}</td><td class="n"><b>${esc(b)||'<span class="note">à compléter</span>'}</b></td></tr>`).join('');renderAna.F=F}
 $('anaTab').onclick=e=>{const k=e.target.closest('button')?.dataset.k;if(k&&B.tests[k]){anaK=k;renderAna()}};
 const cv2=$('c2');const tAt=x=>Math.max(0,Math.round((x-cv2._L)/cv2._pw*cv2._T));
@@ -707,7 +745,7 @@ cv2.addEventListener('pointerdown',e=>{if(!B||thTest()!==B.tests[anaK])return;co
   for(const k of['s1','s2']){if(B.th[k]!=null&&Math.abs(cv2._X(B.th[k])-x)<22){drag=k;cv2.setPointerCapture(e.pointerId);return}}});
 cv2.addEventListener('pointermove',e=>{if(!drag)return;const r=cv2.getBoundingClientRect();B.th[drag]=tAt(e.clientX-r.left);B.th['m'+drag[1]]='manuel';renderAna()});
 cv2.addEventListener('pointerup',()=>{if(drag){drag=null;saveB()}});
-$('auto').onclick=()=>{const d=detect();if(d){B.th=d;saveB();renderAna()}else $('hint').textContent='Pas assez de données ventilatoires pour la détection automatique.'};
+$('auto').onclick=()=>{const d=detect();if(d){B.th=d;saveB();renderAna()}else $('hint').textContent=detect.why||'Pas assez de données ventilatoires pour la détection automatique.'};
 $('newB').onclick=()=>{B=null;saveB();R.rows=[];R.mk=[];S.test=null;go(2)};
 $('copyRes').onclick=async()=>{try{await navigator.clipboard.writeText(renderAna.F.map(r=>r.join(' : ')).join('\n'));$('fmsg').textContent='Résultats copiés.'}catch(e){$('fmsg').textContent='Copie refusée par le navigateur.'}};
 $('toForm').onclick=async()=>{const fields=Object.fromEntries(renderAna.F);
