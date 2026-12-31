@@ -92,8 +92,8 @@ td input,td select{width:100%;min-height:40px}
 .b.s1{border-color:var(--s1);color:var(--s1)}.b.s2{border-color:var(--s2);color:var(--s2)}.b.armed{background:var(--soft);outline:3px solid currentColor}
 .seg button:disabled{opacity:.4}
 .crit table td{border-bottom:1px solid var(--line);padding:5px 4px;font-size:14px;vertical-align:top}.crit td.note{white-space:nowrap;padding-right:12px}
-.rec{border:2px solid var(--acc,#1f4d3a);border-radius:14px;padding:12px 16px;margin:8px 0;background:#eef6f0}.rbig{font:700 64px 'Barlow Condensed';line-height:1;color:#1f4d3a}.rtg{font-size:18px}.rtg b{font:700 34px 'Barlow Condensed'}
-.rph{display:flex;gap:4px;margin-top:6px}.rph span{background:#dfe9e2;border-radius:8px;padding:6px 8px;font-size:12px;color:#456}.rph span.on{background:#1f4d3a;color:#fff}.rph span.done{opacity:.45}
+.rec{border:2px solid var(--ink);border-radius:14px;padding:12px 16px;margin:8px 0;background:var(--soft);color:var(--ink)}.rec #recT{font-size:18px}.rbig{font:700 64px 'Barlow Condensed';line-height:1;color:var(--ink)}.recadj{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-top:10px}.recadj .b{min-width:58px;font-size:17px}.rtg{font-size:18px}.rtg b{font:700 34px 'Barlow Condensed'}
+.rph{display:flex;gap:4px;margin-top:6px}.rph span{background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:6px 8px;font-size:12px;color:var(--mut)}.rph span.on{background:var(--ink);color:var(--bg);border-color:var(--ink)}.rph span.done{opacity:.45}
 .liss{display:inline-flex;align-items:center;gap:6px;font-size:13px;color:var(--mut);margin-left:6px}.liss select{min-height:34px}
 .alert b{display:block;font-size:18px}.alert span{display:block}.alert.warn{background:#fff3e0;color:#7a4a2a}.alert.stop{background:#c0392b;color:#fff;font-size:17px;padding:16px 18px;animation:pulse 1.2s infinite}.alert.stop b{font:700 34px 'Barlow Condensed';letter-spacing:.5px}.alert.stop .b{margin-top:10px;background:#fff;color:#c0392b;border-color:#fff}@keyframes pulse{50%{box-shadow:0 0 0 8px rgba(192,57,43,.25)}}
 .alert{border-radius:12px;padding:10px 14px;margin:8px 0;background:#fff3e0;color:#7a4a2a;font-weight:600}.alert.ok{background:#e3f3e9;color:#1f4d3a}
@@ -104,7 +104,7 @@ td input,td select{width:100%;min-height:40px}
 </head>
 <body>
 <header>
-  <div class="logo"><i class="rmk" role="img" aria-label="Logo Rémi Magenties"></i>Pilote <span style="font:500 12px Barlow;opacity:.6">v19</span></div>
+  <div class="logo"><i class="rmk" role="img" aria-label="Logo Rémi Magenties"></i>Pilote <span style="font:500 12px Barlow;opacity:.6">v20</span></div>
   <nav class="steps" id="steps"></nav>
 </header>
 <main>
@@ -202,7 +202,8 @@ td input,td select{width:100%;min-height:40px}
   <div class="rec hide" id="recBox"><div class="row" style="justify-content:space-between;align-items:baseline"><strong id="recT">Récupération</strong><span class="note" id="recTot"></span></div>
     <div class="row" style="align-items:baseline;gap:18px;margin:6px 0"><span class="rbig" id="recLeft">0:00</span><span class="rtg" id="recTg"></span></div>
     <div class="rph" id="recPh"></div><p class="note" id="recN"></p>
-    <div class="row" style="margin-top:8px"><button class="b" id="recPlus">+2 min</button><button class="b p" id="recGo">Lancer le test 2 maintenant</button><button class="b d" id="recStop">Arrêter la machine</button></div></div>
+    <div class="recadj" id="recAdj"></div>
+    <div class="row" style="margin-top:10px"><button class="b" id="recPlus">+2 min</button><button class="b p" id="recGo">Lancer le test 2 maintenant</button><button class="b" id="recNo2">Pas de test 2 : retour au calme</button><button class="b d" id="recStop">Arrêter le tapis (retour à 0)</button></div></div>
   <div class="tiles">
     <div class="t pw"><span id="lP">Puissance</span><b id="vP">–</b><em id="uP">W</em></div>
     <div class="t"><span>Cible palier</span><b id="vT">–</b><em id="uT">W</em></div>
@@ -601,7 +602,7 @@ function recPlan(after){const E=eff(),Rs=B?results():null,v=isV(),s1=Rs&&Rs.s1?+
   return{next:null,fc1,ph:v?[['Retour au calme · zone 1',300,T(s1,.5)]]:isT()?[['Marche lente · retour au calme',300,T(s1,.45)]]:[['Marche · retour au calme',180,5],['Marche lente',120,4]]}}
 function startRecup(after){clearInterval(R.tm);R.mode='recup';R.rec=0;R.recOff=0;R.recPi=null;R.plan=recPlan(after);R.sent='';R.last=performance.now();R.tm=setInterval(tick,250);btns(false);renderAdj();
   const P=R.plan,tot=P.ph.reduce((a,p)=>a+p[1],0);$('recBox').classList.remove('hide');$('after').classList.remove('hide');$('live').classList.add('hide');
-  $('recT').textContent=P.next?'Récupération entre les 2 tests':'Retour au calme';$('recGo').classList.toggle('hide',!P.next);
+  $('recT').textContent=P.next?'Récupération entre les 2 tests':'Retour au calme';$('recGo').classList.toggle('hide',!P.next);$('recNo2').classList.toggle('hide',!P.next);renderRecAdj();
   $('recN').textContent=P.next?`La machine est pilotée toute seule. Le test 2 démarre automatiquement à la fin (sans nouvel échauffement)`+(P.fc1?`, idéalement avec une FC redescendue sous ${P.fc1-15} bpm. Sinon, ajoute 2 min.`:'.'):'La machine s\'arrête automatiquement à la fin.';
   $('sN').textContent=$('recT').textContent;$('nextL').innerHTML='';log($('recT').textContent+' · '+mmss(tot))}
 function recPhase(){let t=R.rec;for(const p of R.plan.ph){if(t<p[1])return{p,rem:p[1]-t,i:R.plan.ph.indexOf(p)};t-=p[1]}return null}
@@ -616,6 +617,9 @@ function recTick(dt){R.rec+=dt;$('lR').textContent='Reste phase';const P=R.plan,
   const pw=isV()?(L.pht??L.pv):MH(L.v);$('vP').textContent=pw==null?'–':fmt(pw);$('vT').textContent=fmt(tg);$('vR').textContent=mmss(ph.rem);$('vH').textContent=L.hr??'–';
   $('vVE').textContent=L.ve??'–';$('vCO').textContent=L.vco2??'–';$('vFR').textContent=(L.fr??'–')+' · '+(L.eq??'–')}
 function chainVis(){}
+function renderRecAdj(){const st_=isV()?[-25,-10,10,25]:isT()?[-50,-25,25,50]:[-1,-.5,.5,1];$('recAdj').innerHTML=`<span class="note">Vitesse de récup</span>`+st_.map(d=>`<button class="b" data-rd="${d}">${d>0?'+':'−'}${Math.abs(d)}</button>`).join('')+`<span class="note">${UNIT()} · réglage de la phase en cours</span>`;$('recStop').textContent=isV()?'Arrêter le home trainer':'Arrêter le tapis (retour à 0)'}
+$('recAdj').onclick=e=>{const b=e.target.closest('button[data-rd]');if(!b||R.mode!=='recup')return;R.recOff=+(R.recOff+ +b.dataset.rd).toFixed(1);log('Récup : cible '+(b.dataset.rd>0?'+':'')+b.dataset.rd+' '+UNIT())};
+$('recNo2').onclick=()=>{if(R.mode!=='recup')return;const T=R.plan;R.plan=recPlan('max');R.plan.fc1=T.fc1;R.rec=0;R.recOff=0;R.recPi=null;$('recT').textContent='Retour au calme';$('sN').textContent='Retour au calme';$('recGo').classList.add('hide');$('recNo2').classList.add('hide');$('recN').textContent='Test 2 annulé : retour au calme, puis arrêt automatique du tapis. Tu peux analyser le test 1 dès maintenant.';log('Pas de test 2 : retour au calme')};
 function launchNext(){const nx=R.plan.next;$('recBox').classList.add('hide');$('after').classList.add('hide');S.test=nx;R.rows=[];R.mk=[];start(true);prepRun();log('Départ enchaîné : '+nx.nom+' (échauffement fait pendant la récup)')}
 function endAll(){clearInterval(R.tm);R.mode='idle';cmd([0x08,0x01]);renderAdj();$('recBox').classList.add('hide');$('afterT').textContent='Séance terminée · machine arrêtée';log('Machine arrêtée')}
 $('recPlus').onclick=()=>{R.plan.ph[R.plan.ph.length-(R.plan.next?2:1)][1]+=120;log('Récupération prolongée de 2 min')};
